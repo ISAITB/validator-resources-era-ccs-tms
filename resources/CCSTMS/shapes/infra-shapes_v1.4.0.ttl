@@ -2083,6 +2083,8 @@ infra-sh:SlipCrossing-switches
     sh:order 2 ;
     sh:nodeKind sh:IRI ;
     sh:class era:Switch ;
+	sh:minCount 2 ;
+    sh:maxCount 4 ;
     sh:message "switches must reference an existing era:Switch by IRI."@en ;
     sh:message "switches muss über eine IRI auf ein bestehendes era:Switch verweisen."@de ;
     sh:message "switches doit référencer un era:Switch existant par IRI."@fr ;
@@ -2365,7 +2367,6 @@ infra-sh:BaliseGroup-bgFunction
     sh:message "Der Wert muss einem der CCSTMS-Konzepte von era:BaliseGroupFunction entsprechen."@de ;
     sh:message "La valeur doit correspondre à l'un des concepts CCSTMS de era:BaliseGroupFunction."@fr ;
     sh:minCount 1 ;
-    sh:maxCount 1 ;
     sh:severity sh:Violation ;
     era:additionalInfo "The sixteen defined functions are: location, sessionManagement, networkRegistration, levelTransitionAnnouncement, stopIfInStaffResponsible, temporarySpeedRestrictionAnnouncement, border, handover, infill, temporarySpeedRestrictionRevocation, sessionEstablishment, sessionTermination, levelTransitionOrder, stopIfInShunting, levelTransitionCancellation, reference. Note that the message shown is shared across three different possible causes: the value is missing entirely, more than one value is recorded, or the value present is not one of these sixteen defined concepts."@en ;
     era:additionalInfo "Die sechzehn definierten Funktionen sind: location, era:sessionManagement, era:networkRegistration, era:levelTransitionAnnouncement, era:stopIfInStaffResponsible, era:temporarySpeedRestrictionAnnouncement, border, handover, infill, era:temporarySpeedRestrictionRevocation, era:sessionEstablishment, era:sessionTermination, era:levelTransitionOrder, era:stopIfInShunting, era:levelTransitionCancellation, reference. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der vorhandene Wert ist keines dieser sechzehn definierten Konzepte."@de ;
