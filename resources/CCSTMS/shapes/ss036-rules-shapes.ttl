@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Copyright (c) 2026 LAWCON Consulting GmbH
+#
+# Licensed under the EUPL, Version 1.2 or – as soon as they are approved
+# by the European Commission – subsequent versions of the EUPL (the "Licence");
+# You may not use this work except in compliance with the Licence.
+# You may obtain a copy of the Licence at:
+#
+# https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the Licence is distributed on an "AS IS" basis,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+################################################################################
+#
+#  ETCS L2 engineering rules derived from UNISIG SUBSET-036 v4.0.0,
+#  "FFFIS for Eurobalise".
+#
+#  Each shape IRI is the rule IRI http://data.europa.eu/949/rules/<RULE-ID>.
+#
+#  SS036-TEL-01 (format of the encoded telegram: 341 or 1023 binary digits)
+#  is enforced by eng-sh:Balise-telegram of eng-shapes_v1.4.0.ttl and is not
+#  repeated here.
+#
+#  A big metal mass area is a TrackCondition with era:conditionType
+#  transmitted-tcs/bigMetalMasses, held by an era:PropertiesArea through
+#  era:trackConditions. A TrackCondition is a composition without an IRI, so
+#  results name its LinearElement and offsets, not the TrackCondition itself.
+#
+################################################################################
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix era:    <http://data.europa.eu/949/> .
+@prefix rules:  <http://data.europa.eu/949/rules/> .
+
+rules:SS036-Shapes
+    a owl:Ontology ;
+    rdfs:label "ETCS L2 engineering rules from SUBSET-036 v4.0.0 (FFFIS for Eurobalise)"@en ;
+    rdfs:label "ETCS-L2-Projektierungsregeln aus SUBSET-036 v4.0.0 (FFFIS für Eurobalise)"@de ;
+    rdfs:label "Règles d'ingénierie ETCS L2 issues du SUBSET-036 v4.0.0 (FFFIS pour Eurobalise)"@fr ;
+    dct:source "UNISIG SUBSET-036 v4.0.0 (05/07/2023), FFFIS for Eurobalise" ;
+    owl:versionInfo "1.0" ;
+    dct:created "2026-11-20"^^xsd:date ;
+    .
+
+
+################################################################################
+#
+#  SPARQL prefix declarations (SHACL 5.3: Turtle prefixes do not apply inside
+#  sh:select; every sh:SPARQLConstraint below carries sh:prefixes).
+#
+################################################################################
+
+rules:SS036-Prefixes
+    a owl:Ontology ;
+    rdfs:label "Prefixes available to every sh:select in this file"@en ;
+    sh:declare
+        [ sh:prefix "era" ; sh:namespace "http://data.europa.eu/949/"^^xsd:anyURI ] ,
+        [ sh:prefix "tcs" ; sh:namespace "http://data.europa.eu/949/concepts/transmitted-tcs/"^^xsd:anyURI ] ;
+    .
+
+
+################################################################################
+#
+#  SS036-INST-01  No balise inside a big metal mass area (derived)
+#
+#  No balise lies inside a big metal mass area: its era:offsetFromOrigin on
+#  a LinearElement is not within [era:startOffsetFromOrigin,
+#  era:endOffsetFromOrigin] (bounds included) of a LinearElementSection of
+#  that area on the same LinearElement.
+#
+################################################################################
+
+rules:SS036-INST-01
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "SS036-INST-01 No balise inside a big metal mass area"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS036-Prefixes ;
+        sh:message "SS036-INST-01: this balise lies at {?x} m on {?value}, inside a big metal mass area recorded in the infrastructure data ({?start} m to {?end} m, TrackCondition bigMetalMasses). Metal masses near a balise can disturb the air gap, because SUBSET-036 requires a metal-free volume around the balise and limits the metal masses the on-board antenna must tolerate. Move the balise out of the area, or confirm that its metal-free volume is respected. References: SUBSET-036 v4.0.0 §5.7.10.1, §6.5.2."@en ;
+        sh:message "SS036-INST-01: diese Balise liegt bei {?x} m auf {?value}, innerhalb eines in den Infrastrukturdaten erfassten Bereichs großer Metallmassen ({?start} m bis {?end} m, TrackCondition bigMetalMasses). Metallmassen in der Nähe einer Balise können die Luftschnittstelle stören, denn SUBSET-036 verlangt einen metallfreien Raum um die Balise und begrenzt die Metallmassen, die die Fahrzeugantenne vertragen muss. Die Balise aus dem Bereich verlegen oder bestätigen, dass ihr metallfreier Raum eingehalten ist. Referenzen: SUBSET-036 v4.0.0 §5.7.10.1, §6.5.2."@de ;
+        sh:message "SS036-INST-01 : cette balise se trouve à {?x} m sur {?value}, dans une zone de grandes masses métalliques enregistrée dans les données d'infrastructure ({?start} m à {?end} m, TrackCondition bigMetalMasses). Des masses métalliques proches d'une balise peuvent perturber l'interface air, car le SUBSET-036 exige un volume exempt de métal autour de la balise et limite les masses métalliques que l'antenne de bord doit tolérer. Déplacez la balise hors de la zone ou confirmez que son volume exempt de métal est respecté. Références : SUBSET-036 v4.0.0 §5.7.10.1, §6.5.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?x ?start ?end
+            WHERE {
+                $this era:topologicalCoordinate ?tc .
+                ?tc era:onLinearElement ?value ;
+                    era:offsetFromOrigin ?x .
+                ?area era:trackConditions ?cond .
+                ?cond era:conditionType tcs:bigMetalMasses ;
+                      era:linearElementSections ?sec .
+                ?sec era:onElement ?value ;
+                     era:startOffsetFromOrigin ?start ;
+                     era:endOffsetFromOrigin ?end .
+                FILTER ( ?x >= ?start && ?x <= ?end )
+            }
+        """ ;
+    ] ;
+    .

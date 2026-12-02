@@ -66,9 +66,11 @@ opp-sh:infra-NetLinearReferenceShape
     sh:name "NetLinearReference" ;
     sh:description "Defines a linked path on the topology" ;
     sh:sparql opp-sh:infra-NetLinearReference-hasSequence-listWellFormed ;
+    sh:sparql opp-sh:infra-NetLinearReference-hasSequence-noDuplicateItems ;
     sh:property opp-sh:infra-NetLinearReference-startsAt ;
     sh:property opp-sh:infra-NetLinearReference-endsAt ;
     sh:property opp-sh:infra-NetLinearReference-hasSequence ;
+    sh:property opp-sh:infra-NetLinearReference-hasSequence-members ;
     sh:severity sh:Violation ;
     .
 
@@ -120,51 +122,72 @@ opp-sh:infra-NetLinearReference-hasSequence
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "hasSequence is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:infra-NetLinearReference-hasSequence-items ;
+    sh:message "hasSequence ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "hasSequence est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately - in the last case, this message and the more specific one describing exactly what is wrong inside the list will both appear together as two separate findings for the same root problem."@en ;
-    era:additionalInfo "era:hasSequence listet die era:LinearElements auf, die ein Pfad ZWISCHEN seinem era:startsAt und era:endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes era:hasSequence ist in diesem Fall völlig normal. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen - im letzten Fall erscheinen diese Meldung und die genauere Meldung, die beschreibt, was innerhalb der Liste konkret falsch ist, gemeinsam als zwei getrennte Befunde für dasselbe zugrunde liegende Problem."@de ;
-    era:additionalInfo "era:hasSequence liste les era:LinearElements qu'un chemin traverse ENTRE son era:startsAt et son era:endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un era:hasSequence vide ou absent est alors parfaitement normal. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément - dans ce dernier cas, ce message et le message plus précis décrivant exactement ce qui ne va pas à l'intérieur de la liste apparaîtront tous deux ensemble comme deux constats distincts pour le même problème de fond."@fr ;
+    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item references, by IRI, something typed as LinearElement."@en ;
+    era:additionalInfo "hasSequence listet die LinearElements auf, die ein Pfad ZWISCHEN seinem startsAt und endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes hasSequence ist in diesem Fall völlig normal. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element über eine IRI auf ein als LinearElement typisiertes Objekt verweist."@de ;
+    era:additionalInfo "hasSequence liste les LinearElements qu'un chemin traverse ENTRE son startsAt et son endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un hasSequence vide ou absent est alors parfaitement normal. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément référence par IRI un objet typé LinearElement."@fr ;
+    .
+
+opp-sh:infra-NetLinearReference-hasSequence-members
+    a sh:PropertyShape ;
+    sh:path ( era:hasSequence [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "hasSequence (items)" ;
+    sh:description "Each item of the rdf:List carried by hasSequence." ;
+    sh:order 3 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:LinearElement ;
+    sh:message "Each item of hasSequence must reference an existing era:LinearElement by IRI."@en ;
+    sh:message "Jedes Element von hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
+    sh:message "Chaque élément de hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered hasSequence list, not at the list itself. Each item must be an IRI that points at something typed as era:LinearElement. Note that the message shown is shared across two different possible causes: the item is not an IRI, or it does not point at something typed as era:LinearElement."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten hasSequence-Liste, nicht die Liste selbst. Jedes Element muss eine IRI sein, die auf ein als era:LinearElement typisiertes Objekt verweist. Beachten Sie, dass die angezeigte Meldung zwei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, oder es verweist nicht auf ein als era:LinearElement typisiertes Objekt."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée hasSequence, et non sur la liste elle-même. Chaque élément doit être une IRI pointant vers un objet typé era:LinearElement. Notez que le message affiché couvre deux causes possibles distinctes : l'élément n'est pas une IRI, ou il ne pointe pas vers un objet typé era:LinearElement."@fr ;
     .
 
 opp-sh:infra-NetLinearReference-hasSequence-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:hasSequence ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:hasSequence est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:hasSequence ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-opp-sh:infra-NetLinearReference-hasSequence-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:hasSequence"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:IRI ;
-        sh:class era:LinearElement ;
-        sh:message "hasSequence must reference an existing era:LinearElement by IRI."@en ;
-        sh:message "era:hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
-        sh:message "era:hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+opp-sh:infra-NetLinearReference-hasSequence-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes opp-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:hasSequence list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:hasSequence-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:hasSequence. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:hasSequence ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### SwitchableTracksideAsset ##########################################
@@ -1322,11 +1345,13 @@ opp-sh:OperationalPlanMovementShape
     sh:nodeKind sh:IRI ;
     sh:sparql opp-sh:OperationalPlanMovement-movementEvents-listWellFormed ;
     sh:sparql opp-sh:OperationalPlanMovement-movementEvents-listItemCount ;
+    sh:sparql opp-sh:OperationalPlanMovement-movementEvents-noDuplicateItems ;
     sh:property opp-sh:OperationalPlanMovement-issuedAt ;
     sh:property opp-sh:OperationalPlanMovement-configurationDataVersionRef ;
     sh:property opp-sh:OperationalPlanMovement-includesEndOfJourney ;
     sh:property opp-sh:OperationalPlanMovement-operationalTrainUnits ;
     sh:property opp-sh:OperationalPlanMovement-movementEvents ;
+    sh:property opp-sh:OperationalPlanMovement-movementEvents-members ;
     sh:property opp-sh:OperationalPlanMovement-movementRestrictions ;
     sh:severity sh:Violation ;
     .
@@ -1407,13 +1432,30 @@ opp-sh:OperationalPlanMovement-movementEvents
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "movementEvents is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:movementEvents ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:movementEvents est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:OperationalPlanMovement-movementEvents-items ;
+    sh:message "movementEvents ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "movementEvents est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 1 item once it exists. Note that the message shown here is shared across three different possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI."@en ;
-    era:additionalInfo "Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 1 Element enthält. Beachten Sie, dass die hier angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI."@de ;
-    era:additionalInfo "Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 1 élément. Notez que le message affiché ici couvre trois causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI."@fr ;
+    era:additionalInfo "This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 1 item once it exists. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, that it does not contain the same item twice, and that every item is typed as MovementEvent and is itself a valid MovementEvent."@en ;
+    era:additionalInfo "Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 1 Element enthält. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, dass sie kein Element doppelt enthält, und dass jedes Element als MovementEvent typisiert ist und selbst die MovementEvent-Shape erfüllt."@de ;
+    era:additionalInfo "Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 1 élément. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, qu'elle ne contienne pas deux fois le même élément, et que chaque élément soit typé MovementEvent et satisfasse lui-même la shape MovementEvent."@fr ;
+    .
+
+opp-sh:OperationalPlanMovement-movementEvents-members
+    a sh:PropertyShape ;
+    sh:path ( era:movementEvents [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "movementEvents (items)" ;
+    sh:description "Each item of the rdf:List carried by movementEvents." ;
+    sh:order 6 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:MovementEvent ;
+    sh:node opp-sh:MovementEventShape ;
+    sh:message "Each item of movementEvents must be an era:MovementEvent identified by IRI, and must itself be a valid MovementEvent."@en ;
+    sh:message "Jedes Element von movementEvents muss ein über eine IRI identifiziertes Objekt vom Typ era:MovementEvent sein und selbst die MovementEvent-Shape erfüllen."@de ;
+    sh:message "Chaque élément de movementEvents doit être un objet de type era:MovementEvent identifié par une IRI, et doit lui-même satisfaire la shape MovementEvent."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered movementEvents list, not at the list itself. MovementEvent is globally identified by its id, so each item must be an IRI (a blank node is not accepted), must be typed as era:MovementEvent, and must satisfy the MovementEvent shape. Note that the message shown is shared across three different possible causes: the item is not an IRI, the item is not typed as era:MovementEvent, or the item fails the MovementEvent shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:MovementEvent and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten movementEvents-Liste, nicht die Liste selbst. MovementEvent ist global über seine id identifiziert, daher muss jedes Element eine IRI sein (ein Blank Node wird nicht akzeptiert), als era:MovementEvent typisiert sein und die MovementEvent-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, das Element ist nicht als era:MovementEvent typisiert, oder das Element erfüllt die MovementEvent-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:MovementEvent typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée movementEvents, et non sur la liste elle-même. MovementEvent est identifié globalement par son id, chaque élément doit donc être une IRI (un nœud vide n'est pas accepté), être typé era:MovementEvent et satisfaire la shape MovementEvent. Notez que le message affiché couvre trois causes possibles distinctes : l'élément n'est pas une IRI, l'élément n'est pas typé era:MovementEvent, ou l'élément ne satisfait pas la shape MovementEvent. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:MovementEvent et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:OperationalPlanMovement-movementRestrictions
@@ -1436,22 +1478,23 @@ opp-sh:OperationalPlanMovement-movementRestrictions
 opp-sh:OperationalPlanMovement-movementEvents-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:movementEvents is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:movementEvents ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:movementEvents est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:movementEvents is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:movementEvents ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:movementEvents est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:movementEvents ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1459,9 +1502,9 @@ opp-sh:OperationalPlanMovement-movementEvents-listWellFormed
 opp-sh:OperationalPlanMovement-movementEvents-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:movementEvents must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:movementEvents getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:movementEvents doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:movementEvents must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:movementEvents getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:movementEvents doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1477,19 +1520,23 @@ opp-sh:OperationalPlanMovement-movementEvents-listItemCount
         """ ;
     .
 
-opp-sh:OperationalPlanMovement-movementEvents-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:movementEvents"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:MovementEventShape ;
-        sh:message "movementEvents must be a well-formed MovementEvent (blank node or IRI)."@en ;
-        sh:message "era:movementEvents muss ein wohlgeformtes era:MovementEvent sein (Blank Node oder IRI)."@de ;
-        sh:message "era:movementEvents doit être un era:MovementEvent bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+opp-sh:OperationalPlanMovement-movementEvents-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes opp-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:movementEvents list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:movementEvents-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:movementEvents. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:movementEvents ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### TrainUnit #########################################################
@@ -1503,6 +1550,7 @@ opp-sh:TrainUnitShape
     sh:property opp-sh:TrainUnit-physicalTrainUnit ;
     sh:property opp-sh:TrainUnit-operationalTrainCategory ;
     sh:property opp-sh:TrainUnit-operationalConsists ;
+    sh:property opp-sh:TrainUnit-operationalConsists-members ;
     sh:property opp-sh:TrainUnit-nominalRotatingMass ;
     sh:property opp-sh:TrainUnit-regularBrakeWeightPercentage ;
     sh:property opp-sh:TrainUnit-emergencyBrakeWeightPercentage ;
@@ -1561,13 +1609,30 @@ opp-sh:TrainUnit-operationalConsists
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "operationalConsists is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:operationalConsists ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:operationalConsists est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:TrainUnit-operationalConsists-items ;
+    sh:message "operationalConsists ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "operationalConsists est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "operationalConsists's own description states the order of this list is meaningful: it runs starting from the train-head, not an arbitrary order. This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 1 item once it exists. Note that the message shown here is shared across three different possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI."@en ;
-    era:additionalInfo "Die eigene Beschreibung von era:operationalConsists besagt, dass die Reihenfolge dieser Liste bedeutungstragend ist: sie verläuft ausgehend von der Zugspitze, nicht in beliebiger Reihenfolge. Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 1 Element enthält. Beachten Sie, dass die hier angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI."@de ;
-    era:additionalInfo "La propre description de era:operationalConsists indique que l'ordre de cette liste est porteur de sens : il part de la tête du train, non d'un ordre arbitraire. Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 1 élément. Notez que le message affiché ici couvre trois causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI."@fr ;
+    era:additionalInfo "operationalConsists's own description states the order of this list is meaningful: it runs starting from the train-head, not an arbitrary order. This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 1 item once it exists. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as OperationalConsist and is itself a valid OperationalConsist."@en ;
+    era:additionalInfo "Die eigene Beschreibung von operationalConsists besagt, dass die Reihenfolge dieser Liste bedeutungstragend ist: sie verläuft ausgehend von der Zugspitze, nicht in beliebiger Reihenfolge. Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 1 Element enthält. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als OperationalConsist typisiert ist und selbst die OperationalConsist-Shape erfüllt."@de ;
+    era:additionalInfo "La propre description de operationalConsists indique que l'ordre de cette liste est porteur de sens : il part de la tête du train, non d'un ordre arbitraire. Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 1 élément. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé OperationalConsist et satisfasse lui-même la shape OperationalConsist."@fr ;
+    .
+
+opp-sh:TrainUnit-operationalConsists-members
+    a sh:PropertyShape ;
+    sh:path ( era:operationalConsists [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "operationalConsists (items)" ;
+    sh:description "Each item of the rdf:List carried by operationalConsists." ;
+    sh:order 3 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:OperationalConsist ;
+    sh:node opp-sh:OperationalConsistShape ;
+    sh:message "Each item of operationalConsists must be typed as era:OperationalConsist (blank node or IRI), and must itself be a valid OperationalConsist."@en ;
+    sh:message "Jedes Element von operationalConsists muss als era:OperationalConsist typisiert sein (Blank Node oder IRI) und selbst die OperationalConsist-Shape erfüllen."@de ;
+    sh:message "Chaque élément de operationalConsists doit être typé era:OperationalConsist (nœud vide ou IRI), et doit lui-même satisfaire la shape OperationalConsist."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered operationalConsists list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:OperationalConsist, and must satisfy the OperationalConsist shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:OperationalConsist, or the item fails the OperationalConsist shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:OperationalConsist and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten operationalConsists-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:OperationalConsist tragen und die OperationalConsist-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:OperationalConsist typisiert, oder das Element erfüllt die OperationalConsist-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:OperationalConsist typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée operationalConsists, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:OperationalConsist et satisfaire la shape OperationalConsist. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:OperationalConsist, ou l'élément ne satisfait pas la shape OperationalConsist. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:OperationalConsist et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:TrainUnit-nominalRotatingMass
@@ -1700,22 +1765,23 @@ opp-sh:TrainUnit-scheduledTrainLength
 opp-sh:TrainUnit-operationalConsists-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:operationalConsists is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:operationalConsists ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:operationalConsists est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:operationalConsists is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:operationalConsists ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:operationalConsists est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:operationalConsists ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1723,9 +1789,9 @@ opp-sh:TrainUnit-operationalConsists-listWellFormed
 opp-sh:TrainUnit-operationalConsists-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:operationalConsists must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:operationalConsists getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:operationalConsists doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:operationalConsists must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:operationalConsists getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:operationalConsists doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1739,21 +1805,6 @@ opp-sh:TrainUnit-operationalConsists-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) < 1 )
         """ ;
-    .
-
-opp-sh:TrainUnit-operationalConsists-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:operationalConsists"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:OperationalConsistShape ;
-        sh:message "operationalConsists must be a well-formed OperationalConsist (blank node or IRI)."@en ;
-        sh:message "era:operationalConsists muss ein wohlgeformtes era:OperationalConsist sein (Blank Node oder IRI)."@de ;
-        sh:message "era:operationalConsists doit être un era:OperationalConsist bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### OperationalTrainCategory ##########################################
@@ -2260,11 +2311,13 @@ opp-sh:MovementEventShape
     rdfs:comment "Globally identified by 'id'."@en ;
     sh:nodeKind sh:IRI ;
     sh:sparql opp-sh:MovementEvent-pathToNextEvent-listWellFormed ;
+    sh:sparql opp-sh:MovementEvent-pathToNextEvent-noDuplicateItems ;
     sh:property opp-sh:MovementEvent-plannedType ;
     sh:property opp-sh:MovementEvent-scheduledType ;
     sh:property opp-sh:MovementEvent-alignment ;
     sh:property opp-sh:MovementEvent-position ;
     sh:property opp-sh:MovementEvent-pathToNextEvent ;
+    sh:property opp-sh:MovementEvent-pathToNextEvent-members ;
     sh:property opp-sh:MovementEvent-stopDescription ;
     sh:property opp-sh:MovementEvent-scheduledArrival ;
     sh:property opp-sh:MovementEvent-scheduledArrivalWindow ;
@@ -2358,13 +2411,29 @@ opp-sh:MovementEvent-pathToNextEvent
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "pathToNextEvent is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:pathToNextEvent ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:pathToNextEvent est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:MovementEvent-pathToNextEvent-items ;
+    sh:message "pathToNextEvent ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "pathToNextEvent est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "pathToNextEvent's own description states this must be reconstructable without needing any graph-search algorithm, and defines two specific cases where it is expected to be empty rather than a sign of a problem: when this event and the next occur on the same LinearElement, or when there is no actual driving activity between them at all, such as during joining, splitting, a turnaround, or a train replacement. This property has no minCount, so an empty list is entirely valid in those cases. This property's own message covers only whether exactly one rdf:List is carried at all; the item-level check that its contents must each be a genuine LinearElement is reported separately. Note that the message shown here is shared across three different possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI."@en ;
-    era:additionalInfo "Die eigene Beschreibung von era:pathToNextEvent besagt, dass dies ohne jeglichen Graphsuchalgorithmus rekonstruierbar sein muss, und nennt zwei konkrete Fälle, in denen erwartungsgemäß eine leere Liste vorliegt, statt dies als Hinweis auf ein Problem zu werten: wenn dieses Ereignis und das nächste auf demselben era:LinearElement stattfinden, oder wenn zwischen ihnen überhaupt keine tatsächliche Fahraktivität stattfindet, etwa beim Kuppeln, Trennen, einer Wende oder einem Zugwechsel. Diese Eigenschaft hat kein minCount, eine leere Liste ist in diesen Fällen also vollkommen gültig. Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird; die Elementprüfung, dass ihr Inhalt jeweils ein echtes era:LinearElement sein muss, wird separat gemeldet. Beachten Sie, dass die hier angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI."@de ;
-    era:additionalInfo "La propre description de era:pathToNextEvent indique que ceci doit être reconstructible sans avoir besoin d'aucun algorithme de recherche de graphe, et définit deux cas précis où il est attendu qu'elle soit vide plutôt qu'un signe de problème : lorsque cet événement et le suivant surviennent sur le même era:LinearElement, ou lorsqu'il n'y a aucune activité de conduite réelle entre eux, comme lors d'un accouplement, d'une séparation, d'un rebroussement, ou d'un remplacement de train. Cette propriété n'a pas de minCount, une liste vide est donc parfaitement valide dans ces cas. Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée ; la vérification au niveau des éléments, exigeant que leur contenu soit chacun un era:LinearElement authentique, est signalée séparément. Notez que le message affiché ici couvre trois causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI."@fr ;
+    era:additionalInfo "pathToNextEvent's own description states this must be reconstructable without needing any graph-search algorithm, and defines two specific cases where it is expected to be empty rather than a sign of a problem: when this event and the next occur on the same LinearElement, or when there is no actual driving activity between them at all, such as during joining, splitting, a turnaround, or a train replacement. This property has no minCount, so an empty list is entirely valid in those cases. This property's own message covers only whether exactly one rdf:List is carried at all; the item-level check that its contents must each be a genuine LinearElement is reported separately. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item references, by IRI, something typed as LinearElement."@en ;
+    era:additionalInfo "Die eigene Beschreibung von pathToNextEvent besagt, dass dies ohne jeglichen Graphsuchalgorithmus rekonstruierbar sein muss, und nennt zwei konkrete Fälle, in denen erwartungsgemäß eine leere Liste vorliegt, statt dies als Hinweis auf ein Problem zu werten: wenn dieses Ereignis und das nächste auf demselben LinearElement stattfinden, oder wenn zwischen ihnen überhaupt keine tatsächliche Fahraktivität stattfindet, etwa beim Kuppeln, Trennen, einer Wende oder einem Zugwechsel. Diese Eigenschaft hat kein minCount, eine leere Liste ist in diesen Fällen also vollkommen gültig. Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird; die Elementprüfung, dass ihr Inhalt jeweils ein echtes LinearElement sein muss, wird separat gemeldet. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element über eine IRI auf ein als LinearElement typisiertes Objekt verweist."@de ;
+    era:additionalInfo "La propre description de pathToNextEvent indique que ceci doit être reconstructible sans avoir besoin d'aucun algorithme de recherche de graphe, et définit deux cas précis où il est attendu qu'elle soit vide plutôt qu'un signe de problème : lorsque cet événement et le suivant surviennent sur le même LinearElement, ou lorsqu'il n'y a aucune activité de conduite réelle entre eux, comme lors d'un accouplement, d'une séparation, d'un rebroussement, ou d'un remplacement de train. Cette propriété n'a pas de minCount, une liste vide est donc parfaitement valide dans ces cas. Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée ; la vérification au niveau des éléments, exigeant que leur contenu soit chacun un LinearElement authentique, est signalée séparément. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément référence par IRI un objet typé LinearElement."@fr ;
+    .
+
+opp-sh:MovementEvent-pathToNextEvent-members
+    a sh:PropertyShape ;
+    sh:path ( era:pathToNextEvent [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "pathToNextEvent (items)" ;
+    sh:description "Each item of the rdf:List carried by pathToNextEvent." ;
+    sh:order 6 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:LinearElement ;
+    sh:message "Each item of pathToNextEvent must reference an existing era:LinearElement by IRI."@en ;
+    sh:message "Jedes Element von pathToNextEvent muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
+    sh:message "Chaque élément de pathToNextEvent doit référencer un era:LinearElement existant par IRI."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered pathToNextEvent list, not at the list itself. Each item must be an IRI that points at something typed as era:LinearElement. Note that the message shown is shared across two different possible causes: the item is not an IRI, or it does not point at something typed as era:LinearElement."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten pathToNextEvent-Liste, nicht die Liste selbst. Jedes Element muss eine IRI sein, die auf ein als era:LinearElement typisiertes Objekt verweist. Beachten Sie, dass die angezeigte Meldung zwei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, oder es verweist nicht auf ein als era:LinearElement typisiertes Objekt."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée pathToNextEvent, et non sur la liste elle-même. Chaque élément doit être une IRI pointant vers un objet typé era:LinearElement. Notez que le message affiché couvre deux causes possibles distinctes : l'élément n'est pas une IRI, ou il ne pointe pas vers un objet typé era:LinearElement."@fr ;
     .
 
 opp-sh:MovementEvent-stopDescription
@@ -2438,39 +2507,44 @@ opp-sh:MovementEvent-startsAfterEvents
 opp-sh:MovementEvent-pathToNextEvent-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:pathToNextEvent is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:pathToNextEvent ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:pathToNextEvent est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:pathToNextEvent is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:pathToNextEvent ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:pathToNextEvent est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:pathToNextEvent ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-opp-sh:MovementEvent-pathToNextEvent-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:pathToNextEvent"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:IRI ;
-        sh:class era:LinearElement ;
-        sh:message "pathToNextEvent must reference an existing era:LinearElement by IRI."@en ;
-        sh:message "era:pathToNextEvent muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
-        sh:message "era:pathToNextEvent doit référencer un era:LinearElement existant par IRI."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+opp-sh:MovementEvent-pathToNextEvent-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes opp-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:pathToNextEvent list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:pathToNextEvent-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:pathToNextEvent. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:pathToNextEvent ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### OperationalEventRef ###############################################
@@ -2591,6 +2665,7 @@ opp-sh:StopDescriptionShape
     sh:description "Defines the activities and operational behaviour to be implemented/performed by the train during a scheduled stop." ;
     sh:sparql opp-sh:StopDescription-activities-listWellFormed ;
     sh:property opp-sh:StopDescription-activities ;
+    sh:property opp-sh:StopDescription-activities-members ;
     sh:property opp-sh:StopDescription-doorActivity ;
     sh:property opp-sh:StopDescription-relaxedCoupler ;
     sh:property opp-sh:StopDescription-holdTrain ;
@@ -2610,13 +2685,30 @@ opp-sh:StopDescription-activities
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "activities is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "activities ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "activities est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:StopDescription-activities-items ;
+    sh:message "activities ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "activities est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This property has no minCount, so a stop with no recorded activities at all is valid. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately."@en ;
-    era:additionalInfo "Diese Eigenschaft hat kein minCount, ein Halt ganz ohne erfasste Aktivitäten ist also gültig. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Cette propriété n'a pas de minCount, un arrêt sans aucune activité enregistrée est donc valide. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "This property has no minCount, so a stop with no recorded activities at all is valid. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, and that every item is typed as MovementEventActivity and is itself a valid MovementEventActivity."@en ;
+    era:additionalInfo "Diese Eigenschaft hat kein minCount, ein Halt ganz ohne erfasste Aktivitäten ist also gültig. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, und dass jedes Element als MovementEventActivity typisiert ist und selbst die MovementEventActivity-Shape erfüllt."@de ;
+    era:additionalInfo "Cette propriété n'a pas de minCount, un arrêt sans aucune activité enregistrée est donc valide. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, et que chaque élément soit typé MovementEventActivity et satisfasse lui-même la shape MovementEventActivity."@fr ;
+    .
+
+opp-sh:StopDescription-activities-members
+    a sh:PropertyShape ;
+    sh:path ( era:activities [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "activities (items)" ;
+    sh:description "Each item of the rdf:List carried by activities." ;
+    sh:order 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:MovementEventActivity ;
+    sh:node opp-sh:MovementEventActivityShape ;
+    sh:message "Each item of activities must be typed as era:MovementEventActivity (blank node or IRI), and must itself be a valid MovementEventActivity."@en ;
+    sh:message "Jedes Element von activities muss als era:MovementEventActivity typisiert sein (Blank Node oder IRI) und selbst die MovementEventActivity-Shape erfüllen."@de ;
+    sh:message "Chaque élément de activities doit être typé era:MovementEventActivity (nœud vide ou IRI), et doit lui-même satisfaire la shape MovementEventActivity."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered activities list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:MovementEventActivity, and must satisfy the MovementEventActivity shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:MovementEventActivity, or the item fails the MovementEventActivity shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:MovementEventActivity and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten activities-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:MovementEventActivity tragen und die MovementEventActivity-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:MovementEventActivity typisiert, oder das Element erfüllt die MovementEventActivity-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:MovementEventActivity typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée activities, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:MovementEventActivity et satisfaire la shape MovementEventActivity. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:MovementEventActivity, ou l'élément ne satisfait pas la shape MovementEventActivity. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:MovementEventActivity et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:StopDescription-doorActivity
@@ -2723,39 +2815,25 @@ opp-sh:StopDescription-additionalEventTimes
 opp-sh:StopDescription-activities-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:activities is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:activities ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:activities est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:activities is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:activities ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:activities est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:activities ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
-    .
-
-opp-sh:StopDescription-activities-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:activities"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:MovementEventActivityShape ;
-        sh:message "activities must be a well-formed MovementEventActivity (blank node or IRI)."@en ;
-        sh:message "activities muss ein wohlgeformtes era:MovementEventActivity sein (Blank Node oder IRI)."@de ;
-        sh:message "activities doit être un era:MovementEventActivity bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### AdditionalEventTime ###############################################
@@ -6016,6 +6094,7 @@ opp-sh:TrainUnitReportAtoStatusShape
     sh:property opp-sh:TrainUnitReportAtoStatus-frontPosition ;
     sh:property opp-sh:TrainUnitReportAtoStatus-eventHandling ;
     sh:property opp-sh:TrainUnitReportAtoStatus-eventEstimations ;
+    sh:property opp-sh:TrainUnitReportAtoStatus-eventEstimations-members ;
     sh:severity sh:Violation ;
     .
 
@@ -6283,48 +6362,54 @@ opp-sh:TrainUnitReportAtoStatus-eventEstimations
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "eventEstimations is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:eventEstimations ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:eventEstimations est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:TrainUnitReportAtoStatus-eventEstimations-items ;
+    sh:message "eventEstimations ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "eventEstimations est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, and that every item is typed as EventEstimation and is itself a valid EventEstimation."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, und dass jedes Element als EventEstimation typisiert ist und selbst die EventEstimation-Shape erfüllt."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, et que chaque élément soit typé EventEstimation et satisfasse lui-même la shape EventEstimation."@fr ;
+    .
+
+opp-sh:TrainUnitReportAtoStatus-eventEstimations-members
+    a sh:PropertyShape ;
+    sh:path ( era:eventEstimations [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "eventEstimations (items)" ;
+    sh:description "Each item of the rdf:List carried by eventEstimations." ;
+    sh:order 17 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:EventEstimation ;
+    sh:node opp-sh:EventEstimationShape ;
+    sh:message "Each item of eventEstimations must be typed as era:EventEstimation (blank node or IRI), and must itself be a valid EventEstimation."@en ;
+    sh:message "Jedes Element von eventEstimations muss als era:EventEstimation typisiert sein (Blank Node oder IRI) und selbst die EventEstimation-Shape erfüllen."@de ;
+    sh:message "Chaque élément de eventEstimations doit être typé era:EventEstimation (nœud vide ou IRI), et doit lui-même satisfaire la shape EventEstimation."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered eventEstimations list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:EventEstimation, and must satisfy the EventEstimation shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:EventEstimation, or the item fails the EventEstimation shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:EventEstimation and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten eventEstimations-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:EventEstimation tragen und die EventEstimation-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:EventEstimation typisiert, oder das Element erfüllt die EventEstimation-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:EventEstimation typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée eventEstimations, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:EventEstimation et satisfaire la shape EventEstimation. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:EventEstimation, ou l'élément ne satisfait pas la shape EventEstimation. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:EventEstimation et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:TrainUnitReportAtoStatus-eventEstimations-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:eventEstimations is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:eventEstimations ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:eventEstimations est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:eventEstimations is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:eventEstimations ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:eventEstimations est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:eventEstimations ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
-    .
-
-opp-sh:TrainUnitReportAtoStatus-eventEstimations-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:eventEstimations"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:EventEstimationShape ;
-        sh:message "eventEstimations must be a well-formed EventEstimation (blank node or IRI)."@en ;
-        sh:message "era:eventEstimations muss ein wohlgeformtes era:EventEstimation sein (Blank Node oder IRI)."@de ;
-        sh:message "era:eventEstimations doit être un era:EventEstimation bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### EventHandling #####################################################
@@ -6432,6 +6517,7 @@ opp-sh:TrainUnitReportAtoCapabilitiesShape
     sh:property opp-sh:TrainUnitReportAtoCapabilities-elapsedStartPassengerExchange ;
     sh:property opp-sh:TrainUnitReportAtoCapabilities-additionalTrainData ;
     sh:property opp-sh:TrainUnitReportAtoCapabilities-physicalConsists ;
+    sh:property opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-members ;
     sh:severity sh:Violation ;
     .
 
@@ -6610,31 +6696,52 @@ opp-sh:TrainUnitReportAtoCapabilities-physicalConsists
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "physicalConsists is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:physicalConsists ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:physicalConsists est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-items ;
+    sh:message "physicalConsists ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "physicalConsists est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at most 255 items, and that every item is typed as PhysicalConsist and is itself a valid PhysicalConsist."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie höchstens 255 Elemente enthält, und dass jedes Element als PhysicalConsist typisiert ist und selbst die PhysicalConsist-Shape erfüllt."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au plus 255 éléments, et que chaque élément soit typé PhysicalConsist et satisfasse lui-même la shape PhysicalConsist."@fr ;
+    .
+
+opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-members
+    a sh:PropertyShape ;
+    sh:path ( era:physicalConsists [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "physicalConsists (items)" ;
+    sh:description "Each item of the rdf:List carried by physicalConsists." ;
+    sh:order 11 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:PhysicalConsist ;
+    sh:node opp-sh:PhysicalConsistShape ;
+    sh:message "Each item of physicalConsists must be typed as era:PhysicalConsist (blank node or IRI), and must itself be a valid PhysicalConsist."@en ;
+    sh:message "Jedes Element von physicalConsists muss als era:PhysicalConsist typisiert sein (Blank Node oder IRI) und selbst die PhysicalConsist-Shape erfüllen."@de ;
+    sh:message "Chaque élément de physicalConsists doit être typé era:PhysicalConsist (nœud vide ou IRI), et doit lui-même satisfaire la shape PhysicalConsist."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered physicalConsists list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:PhysicalConsist, and must satisfy the PhysicalConsist shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:PhysicalConsist, or the item fails the PhysicalConsist shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:PhysicalConsist and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten physicalConsists-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:PhysicalConsist tragen und die PhysicalConsist-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:PhysicalConsist typisiert, oder das Element erfüllt die PhysicalConsist-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:PhysicalConsist typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée physicalConsists, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:PhysicalConsist et satisfaire la shape PhysicalConsist. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:PhysicalConsist, ou l'élément ne satisfait pas la shape PhysicalConsist. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:PhysicalConsist et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:physicalConsists is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:physicalConsists ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:physicalConsists est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:physicalConsists is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:physicalConsists ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:physicalConsists est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:physicalConsists ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -6642,9 +6749,9 @@ opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-listWellFormed
 opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:physicalConsists must hold between 0 and 255 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:physicalConsists getragen wird, muss zwischen 0 und 255 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:physicalConsists doit contenir entre 0 et 255 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:physicalConsists must hold between 0 and 255 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:physicalConsists getragen wird, muss zwischen 0 und 255 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:physicalConsists doit contenir entre 0 et 255 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -6658,21 +6765,6 @@ opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) > 255 )
         """ ;
-    .
-
-opp-sh:TrainUnitReportAtoCapabilities-physicalConsists-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:physicalConsists"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:PhysicalConsistShape ;
-        sh:message "physicalConsists must be a well-formed PhysicalConsist (blank node or IRI)."@en ;
-        sh:message "era:physicalConsists muss ein wohlgeformtes era:PhysicalConsist sein (Blank Node oder IRI)."@de ;
-        sh:message "era:physicalConsists doit être un era:PhysicalConsist bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### EtcsDataAto #######################################################
@@ -7151,6 +7243,7 @@ opp-sh:PhysicalConsistShape
     sh:property opp-sh:PhysicalConsist-mass ;
     sh:property opp-sh:PhysicalConsist-maxCurrentConsumption ;
     sh:property opp-sh:PhysicalConsist-physicalVehicles ;
+    sh:property opp-sh:PhysicalConsist-physicalVehicles-members ;
     sh:severity sh:Violation ;
     .
 
@@ -7237,31 +7330,52 @@ opp-sh:PhysicalConsist-physicalVehicles
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "physicalVehicles is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:physicalVehicles ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:physicalVehicles est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:PhysicalConsist-physicalVehicles-items ;
+    sh:message "physicalVehicles ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "physicalVehicles est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at most 255 items, and that every item is typed as PhysicalVehicle and is itself a valid PhysicalVehicle."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie höchstens 255 Elemente enthält, und dass jedes Element als PhysicalVehicle typisiert ist und selbst die PhysicalVehicle-Shape erfüllt."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au plus 255 éléments, et que chaque élément soit typé PhysicalVehicle et satisfasse lui-même la shape PhysicalVehicle."@fr ;
+    .
+
+opp-sh:PhysicalConsist-physicalVehicles-members
+    a sh:PropertyShape ;
+    sh:path ( era:physicalVehicles [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "physicalVehicles (items)" ;
+    sh:description "Each item of the rdf:List carried by physicalVehicles." ;
+    sh:order 5 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:PhysicalVehicle ;
+    sh:node opp-sh:PhysicalVehicleShape ;
+    sh:message "Each item of physicalVehicles must be typed as era:PhysicalVehicle (blank node or IRI), and must itself be a valid PhysicalVehicle."@en ;
+    sh:message "Jedes Element von physicalVehicles muss als era:PhysicalVehicle typisiert sein (Blank Node oder IRI) und selbst die PhysicalVehicle-Shape erfüllen."@de ;
+    sh:message "Chaque élément de physicalVehicles doit être typé era:PhysicalVehicle (nœud vide ou IRI), et doit lui-même satisfaire la shape PhysicalVehicle."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered physicalVehicles list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:PhysicalVehicle, and must satisfy the PhysicalVehicle shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:PhysicalVehicle, or the item fails the PhysicalVehicle shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:PhysicalVehicle and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten physicalVehicles-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:PhysicalVehicle tragen und die PhysicalVehicle-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:PhysicalVehicle typisiert, oder das Element erfüllt die PhysicalVehicle-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:PhysicalVehicle typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée physicalVehicles, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:PhysicalVehicle et satisfaire la shape PhysicalVehicle. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:PhysicalVehicle, ou l'élément ne satisfait pas la shape PhysicalVehicle. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:PhysicalVehicle et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:PhysicalConsist-physicalVehicles-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:physicalVehicles is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:physicalVehicles ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:physicalVehicles est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:physicalVehicles is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:physicalVehicles ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:physicalVehicles est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:physicalVehicles ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -7269,9 +7383,9 @@ opp-sh:PhysicalConsist-physicalVehicles-listWellFormed
 opp-sh:PhysicalConsist-physicalVehicles-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:physicalVehicles must hold between 0 and 255 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:physicalVehicles getragen wird, muss zwischen 0 und 255 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:physicalVehicles doit contenir entre 0 et 255 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:physicalVehicles must hold between 0 and 255 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:physicalVehicles getragen wird, muss zwischen 0 und 255 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:physicalVehicles doit contenir entre 0 et 255 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -7285,21 +7399,6 @@ opp-sh:PhysicalConsist-physicalVehicles-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) > 255 )
         """ ;
-    .
-
-opp-sh:PhysicalConsist-physicalVehicles-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:physicalVehicles"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:PhysicalVehicleShape ;
-        sh:message "physicalVehicles must be a well-formed PhysicalVehicle (blank node or IRI)."@en ;
-        sh:message "era:physicalVehicles muss ein wohlgeformtes era:PhysicalVehicle sein (Blank Node oder IRI)."@de ;
-        sh:message "era:physicalVehicles doit être un era:PhysicalVehicle bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### PhysicalVehicle ###################################################
@@ -7318,9 +7417,12 @@ opp-sh:PhysicalVehicleShape
     sh:property opp-sh:PhysicalVehicle-mass ;
     sh:property opp-sh:PhysicalVehicle-vehicleOrientation ;
     sh:property opp-sh:PhysicalVehicle-doorDataLeft ;
+    sh:property opp-sh:PhysicalVehicle-doorDataLeft-members ;
     sh:property opp-sh:PhysicalVehicle-doorDataRight ;
+    sh:property opp-sh:PhysicalVehicle-doorDataRight-members ;
     sh:property opp-sh:PhysicalVehicle-passengerLoad ;
     sh:property opp-sh:PhysicalVehicle-pantographsStates ;
+    sh:property opp-sh:PhysicalVehicle-pantographsStates-members ;
     sh:severity sh:Violation ;
     .
 
@@ -7386,10 +7488,30 @@ opp-sh:PhysicalVehicle-doorDataLeft
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "doorDataLeft is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:doorDataLeft ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:doorDataLeft est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:PhysicalVehicle-doorDataLeft-items ;
+    sh:message "doorDataLeft ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "doorDataLeft est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at most 7 items, and that every item is typed as DoorData and is itself a valid DoorData."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie höchstens 7 Elemente enthält, und dass jedes Element als DoorData typisiert ist und selbst die DoorData-Shape erfüllt."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au plus 7 éléments, et que chaque élément soit typé DoorData et satisfasse lui-même la shape DoorData."@fr ;
+    .
+
+opp-sh:PhysicalVehicle-doorDataLeft-members
+    a sh:PropertyShape ;
+    sh:path ( era:doorDataLeft [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "doorDataLeft (items)" ;
+    sh:description "Each item of the rdf:List carried by doorDataLeft." ;
+    sh:order 4 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:DoorData ;
+    sh:node opp-sh:DoorDataShape ;
+    sh:message "Each item of doorDataLeft must be typed as era:DoorData (blank node or IRI), and must itself be a valid DoorData."@en ;
+    sh:message "Jedes Element von doorDataLeft muss als era:DoorData typisiert sein (Blank Node oder IRI) und selbst die DoorData-Shape erfüllen."@de ;
+    sh:message "Chaque élément de doorDataLeft doit être typé era:DoorData (nœud vide ou IRI), et doit lui-même satisfaire la shape DoorData."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered doorDataLeft list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:DoorData, and must satisfy the DoorData shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:DoorData, or the item fails the DoorData shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:DoorData and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten doorDataLeft-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:DoorData tragen und die DoorData-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:DoorData typisiert, oder das Element erfüllt die DoorData-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:DoorData typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée doorDataLeft, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:DoorData et satisfaire la shape DoorData. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:DoorData, ou l'élément ne satisfait pas la shape DoorData. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:DoorData et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:PhysicalVehicle-doorDataRight
@@ -7402,10 +7524,30 @@ opp-sh:PhysicalVehicle-doorDataRight
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "doorDataRight is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:doorDataRight ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:doorDataRight est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:PhysicalVehicle-doorDataRight-items ;
+    sh:message "doorDataRight ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "doorDataRight est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at most 7 items, and that every item is typed as DoorData and is itself a valid DoorData."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie höchstens 7 Elemente enthält, und dass jedes Element als DoorData typisiert ist und selbst die DoorData-Shape erfüllt."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au plus 7 éléments, et que chaque élément soit typé DoorData et satisfasse lui-même la shape DoorData."@fr ;
+    .
+
+opp-sh:PhysicalVehicle-doorDataRight-members
+    a sh:PropertyShape ;
+    sh:path ( era:doorDataRight [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "doorDataRight (items)" ;
+    sh:description "Each item of the rdf:List carried by doorDataRight." ;
+    sh:order 5 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:DoorData ;
+    sh:node opp-sh:DoorDataShape ;
+    sh:message "Each item of doorDataRight must be typed as era:DoorData (blank node or IRI), and must itself be a valid DoorData."@en ;
+    sh:message "Jedes Element von doorDataRight muss als era:DoorData typisiert sein (Blank Node oder IRI) und selbst die DoorData-Shape erfüllen."@de ;
+    sh:message "Chaque élément de doorDataRight doit être typé era:DoorData (nœud vide ou IRI), et doit lui-même satisfaire la shape DoorData."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered doorDataRight list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:DoorData, and must satisfy the DoorData shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:DoorData, or the item fails the DoorData shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:DoorData and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten doorDataRight-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:DoorData tragen und die DoorData-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:DoorData typisiert, oder das Element erfüllt die DoorData-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:DoorData typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée doorDataRight, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:DoorData et satisfaire la shape DoorData. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:DoorData, ou l'élément ne satisfait pas la shape DoorData. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:DoorData et est donc validé de manière autonome."@fr ;
     .
 
 opp-sh:PhysicalVehicle-passengerLoad
@@ -7435,31 +7577,51 @@ opp-sh:PhysicalVehicle-pantographsStates
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "pantographsStates is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:pantographsStates ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:pantographsStates est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node opp-sh:PhysicalVehicle-pantographsStates-items ;
+    sh:message "pantographsStates ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "pantographsStates est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
+    era:additionalInfo "The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at most 7 items, and that every item is one of the defined PantographState concepts."@en ;
+    era:additionalInfo "Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie höchstens 7 Elemente enthält, und dass jedes Element eines der definierten PantographState-Konzepte ist."@de ;
+    era:additionalInfo "Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au plus 7 éléments, et que chaque élément soit l'un des concepts PantographState définis."@fr ;
+    .
+
+opp-sh:PhysicalVehicle-pantographsStates-members
+    a sh:PropertyShape ;
+    sh:path ( era:pantographsStates [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "pantographsStates (items)" ;
+    sh:description "Each item of the rdf:List carried by pantographsStates." ;
+    sh:order 7 ;
+    sh:nodeKind sh:IRI ;
+    sh:in ( <http://data.europa.eu/949/concepts/pantograph-state/pantographBlocked> <http://data.europa.eu/949/concepts/pantograph-state/pantographLowered> <http://data.europa.eu/949/concepts/pantograph-state/pantographRaised> <http://data.europa.eu/949/concepts/pantograph-state/pantographStateUnknown> ) ;
+    sh:message "Each item of pantographsStates must be one of the CCSTMS-scoped PantographState concepts."@en ;
+    sh:message "Jedes Element von pantographsStates muss einem der CCSTMS-Konzepte von PantographState entsprechen."@de ;
+    sh:message "Chaque élément de pantographsStates doit correspondre à l'un des concepts CCSTMS de PantographState."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered pantographsStates list, not at the list itself. The defined PantographState concepts are: pantographBlocked, pantographLowered, pantographRaised, pantographStateUnknown. The same concept may appear more than once, since each position in the list describes a separate element. Note that the message shown is shared across two different possible causes: an item is not an IRI, or an item is not one of these defined concepts."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten pantographsStates-Liste, nicht die Liste selbst. Die definierten PantographState-Konzepte sind: pantographBlocked, pantographLowered, pantographRaised, pantographStateUnknown. Dasselbe Konzept darf mehrfach vorkommen, da jede Position in der Liste ein eigenes Element beschreibt. Beachten Sie, dass die angezeigte Meldung zwei unterschiedliche mögliche Ursachen abdeckt: ein Element ist keine IRI, oder ein Element ist keines dieser definierten Konzepte."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée pantographsStates, et non sur la liste elle-même. Les concepts PantographState définis sont : pantographBlocked, pantographLowered, pantographRaised, pantographStateUnknown. Un même concept peut apparaître plusieurs fois, car chaque position de la liste décrit un élément distinct. Notez que le message affiché couvre deux causes possibles distinctes : un élément n'est pas une IRI, ou un élément ne correspond à aucun de ces concepts définis."@fr ;
     .
 
 opp-sh:PhysicalVehicle-doorDataLeft-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:doorDataLeft is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:doorDataLeft ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:doorDataLeft est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:doorDataLeft is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:doorDataLeft ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:doorDataLeft est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:doorDataLeft ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -7467,9 +7629,9 @@ opp-sh:PhysicalVehicle-doorDataLeft-listWellFormed
 opp-sh:PhysicalVehicle-doorDataLeft-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:doorDataLeft must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:doorDataLeft getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:doorDataLeft doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:doorDataLeft must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:doorDataLeft getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:doorDataLeft doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -7488,22 +7650,23 @@ opp-sh:PhysicalVehicle-doorDataLeft-listItemCount
 opp-sh:PhysicalVehicle-doorDataRight-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:doorDataRight is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:doorDataRight ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:doorDataRight est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:doorDataRight is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:doorDataRight ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:doorDataRight est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:doorDataRight ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -7511,9 +7674,9 @@ opp-sh:PhysicalVehicle-doorDataRight-listWellFormed
 opp-sh:PhysicalVehicle-doorDataRight-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:doorDataRight must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:doorDataRight getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:doorDataRight doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:doorDataRight must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:doorDataRight getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:doorDataRight doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -7532,22 +7695,23 @@ opp-sh:PhysicalVehicle-doorDataRight-listItemCount
 opp-sh:PhysicalVehicle-pantographsStates-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "era:pantographsStates is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:pantographsStates ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:pantographsStates est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:pantographsStates is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:pantographsStates ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:pantographsStates est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:pantographsStates ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -7555,9 +7719,9 @@ opp-sh:PhysicalVehicle-pantographsStates-listWellFormed
 opp-sh:PhysicalVehicle-pantographsStates-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes opp-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:pantographsStates must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:pantographsStates getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:pantographsStates doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:pantographsStates must hold between 0 and 7 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:pantographsStates getragen wird, muss zwischen 0 und 7 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:pantographsStates doit contenir entre 0 et 7 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -7571,51 +7735,6 @@ opp-sh:PhysicalVehicle-pantographsStates-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) > 7 )
         """ ;
-    .
-
-opp-sh:PhysicalVehicle-doorDataLeft-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:doorDataLeft"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:DoorDataShape ;
-        sh:message "doorDataLeft must be a well-formed DoorData (blank node or IRI)."@en ;
-        sh:message "era:doorDataLeft muss ein wohlgeformtes era:DoorData sein (Blank Node oder IRI)."@de ;
-        sh:message "era:doorDataLeft doit être un era:DoorData bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-opp-sh:PhysicalVehicle-doorDataRight-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:doorDataRight"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node opp-sh:DoorDataShape ;
-        sh:message "doorDataRight must be a well-formed DoorData (blank node or IRI)."@en ;
-        sh:message "era:doorDataRight muss ein wohlgeformtes era:DoorData sein (Blank Node oder IRI)."@de ;
-        sh:message "era:doorDataRight doit être un era:DoorData bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-opp-sh:PhysicalVehicle-pantographsStates-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:pantographsStates"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:IRI ;
-        sh:in ( <http://data.europa.eu/949/concepts/pantograph-state/pantographBlocked> <http://data.europa.eu/949/concepts/pantograph-state/pantographLowered> <http://data.europa.eu/949/concepts/pantograph-state/pantographRaised> <http://data.europa.eu/949/concepts/pantograph-state/pantographStateUnknown> ) ;
-        sh:message "Value must be one of the CCSTMS-scoped PantographState concepts."@en ;
-        sh:message "Der Wert muss einem der CCSTMS-Konzepte von era:PantographState entsprechen."@de ;
-        sh:message "La valeur doit correspondre à l'un des concepts CCSTMS de era:PantographState."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### UnresolvedTrackboundObject ########################################

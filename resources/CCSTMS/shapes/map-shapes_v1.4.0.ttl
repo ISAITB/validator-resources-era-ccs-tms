@@ -505,11 +505,13 @@ map-sh:infra-OperationalPointShape
     rdfs:comment "Globally identified by 'uopid'."@en ;
     sh:nodeKind sh:IRI ;
     sh:sparql map-sh:infra-OperationalPoint-platforms-listWellFormed ;
+    sh:sparql map-sh:infra-OperationalPoint-platforms-noDuplicateItems ;
     sh:property map-sh:infra-OperationalPoint-uopid ;
     sh:property map-sh:infra-OperationalPoint-opName ;
     sh:property map-sh:infra-OperationalPoint-travelTimeMeasurementPoints ;
     sh:property map-sh:infra-OperationalPoint-opType ;
     sh:property map-sh:infra-OperationalPoint-platforms ;
+    sh:property map-sh:infra-OperationalPoint-platforms-members ;
     sh:severity sh:Violation ;
     .
 
@@ -595,51 +597,73 @@ map-sh:infra-OperationalPoint-platforms
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "platforms is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "platforms ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "platforms est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node map-sh:infra-OperationalPoint-platforms-items ;
+    sh:message "platforms ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "platforms est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "platforms's own description states that the order of this list is meaningful data, not incidental: it is expected to follow the real physical sequence of platforms at this location, so that neighbours in the list are the same as neighbours in reality. This property has no minCount, so an operational point with no platforms recorded is valid. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately."@en ;
-    era:additionalInfo "Die eigene Beschreibung von platforms besagt, dass die Reihenfolge dieser Liste bedeutungstragende Information ist, nicht nebensächlich: sie soll der tatsächlichen physischen Abfolge der Bahnsteige an diesem Ort entsprechen, sodass Nachbarn in der Liste dieselben sind wie Nachbarn in der Realität. Diese Eigenschaft hat kein minCount, ein Betriebspunkt ohne erfasste Bahnsteige ist also gültig. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "La propre description de platforms indique que l'ordre de cette liste est une information porteuse de sens, non accessoire : il est censé suivre la séquence physique réelle des quais à cet endroit, de sorte que les voisins dans la liste soient les mêmes que les voisins dans la réalité. Cette propriété n'a pas de minCount, un point d'exploitation sans quai enregistré est donc valide. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "platforms's own description states that the order of this list is meaningful data, not incidental: it is expected to follow the real physical sequence of platforms at this location, so that neighbours in the list are the same as neighbours in reality. This property has no minCount, so an operational point with no platforms recorded is valid. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item is typed as Platform and is itself a valid Platform."@en ;
+    era:additionalInfo "Die eigene Beschreibung von platforms besagt, dass die Reihenfolge dieser Liste bedeutungstragende Information ist, nicht nebensächlich: sie soll der tatsächlichen physischen Abfolge der Bahnsteige an diesem Ort entsprechen, sodass Nachbarn in der Liste dieselben sind wie Nachbarn in der Realität. Diese Eigenschaft hat kein minCount, ein Betriebspunkt ohne erfasste Bahnsteige ist also gültig. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element als Platform typisiert ist und selbst die Platform-Shape erfüllt."@de ;
+    era:additionalInfo "La propre description de platforms indique que l'ordre de cette liste est une information porteuse de sens, non accessoire : il est censé suivre la séquence physique réelle des quais à cet endroit, de sorte que les voisins dans la liste soient les mêmes que les voisins dans la réalité. Cette propriété n'a pas de minCount, un point d'exploitation sans quai enregistré est donc valide. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément soit typé Platform et satisfasse lui-même la shape Platform."@fr ;
+    .
+
+map-sh:infra-OperationalPoint-platforms-members
+    a sh:PropertyShape ;
+    sh:path ( era:platforms [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "platforms (items)" ;
+    sh:description "Each item of the rdf:List carried by platforms." ;
+    sh:order 5 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:Platform ;
+    sh:node map-sh:infra-PlatformShape ;
+    sh:message "Each item of platforms must be an era:Platform identified by IRI, and must itself be a valid Platform."@en ;
+    sh:message "Jedes Element von platforms muss ein über eine IRI identifiziertes Objekt vom Typ era:Platform sein und selbst die Platform-Shape erfüllen."@de ;
+    sh:message "Chaque élément de platforms doit être un objet de type era:Platform identifié par une IRI, et doit lui-même satisfaire la shape Platform."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered platforms list, not at the list itself. Platform is globally identified by its id, so each item must be an IRI (a blank node is not accepted), must be typed as era:Platform, and must satisfy the Platform shape. Note that the message shown is shared across three different possible causes: the item is not an IRI, the item is not typed as era:Platform, or the item fails the Platform shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:Platform and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten platforms-Liste, nicht die Liste selbst. Platform ist global über seine id identifiziert, daher muss jedes Element eine IRI sein (ein Blank Node wird nicht akzeptiert), als era:Platform typisiert sein und die Platform-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, das Element ist nicht als era:Platform typisiert, oder das Element erfüllt die Platform-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:Platform typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée platforms, et non sur la liste elle-même. Platform est identifié globalement par son id, chaque élément doit donc être une IRI (un nœud vide n'est pas accepté), être typé era:Platform et satisfaire la shape Platform. Notez que le message affiché couvre trois causes possibles distinctes : l'élément n'est pas une IRI, l'élément n'est pas typé era:Platform, ou l'élément ne satisfait pas la shape Platform. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:Platform et est donc validé de manière autonome."@fr ;
     .
 
 map-sh:infra-OperationalPoint-platforms-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes map-sh:PrefixDeclarations ;
-    sh:message "era:platforms is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:platforms ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:platforms est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:platforms is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:platforms ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:platforms est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:platforms ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-map-sh:infra-OperationalPoint-platforms-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:platforms"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node map-sh:infra-PlatformShape ;
-        sh:message "platforms must be a well-formed Platform (blank node or IRI)."@en ;
-        sh:message "platforms muss ein wohlgeformtes Platform sein (Blank Node oder IRI)."@de ;
-        sh:message "platforms doit être un Platform bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+map-sh:infra-OperationalPoint-platforms-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes map-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:platforms list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:platforms-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:platforms. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:platforms ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### Balise ############################################################
@@ -1443,9 +1467,11 @@ map-sh:infra-NetLinearReferenceShape
     sh:name "NetLinearReference" ;
     sh:description "Defines a linked path on the topology" ;
     sh:sparql map-sh:infra-NetLinearReference-hasSequence-listWellFormed ;
+    sh:sparql map-sh:infra-NetLinearReference-hasSequence-noDuplicateItems ;
     sh:property map-sh:infra-NetLinearReference-startsAt ;
     sh:property map-sh:infra-NetLinearReference-endsAt ;
     sh:property map-sh:infra-NetLinearReference-hasSequence ;
+    sh:property map-sh:infra-NetLinearReference-hasSequence-members ;
     sh:severity sh:Violation ;
     .
 
@@ -1497,51 +1523,72 @@ map-sh:infra-NetLinearReference-hasSequence
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "hasSequence is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node map-sh:infra-NetLinearReference-hasSequence-items ;
+    sh:message "hasSequence ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "hasSequence est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately - in the last case, this message and the more specific one describing exactly what is wrong inside the list will both appear together as two separate findings for the same root problem."@en ;
-    era:additionalInfo "era:hasSequence listet die era:LinearElements auf, die ein Pfad ZWISCHEN seinem era:startsAt und era:endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes era:hasSequence ist in diesem Fall völlig normal. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen - im letzten Fall erscheinen diese Meldung und die genauere Meldung, die beschreibt, was innerhalb der Liste konkret falsch ist, gemeinsam als zwei getrennte Befunde für dasselbe zugrunde liegende Problem."@de ;
-    era:additionalInfo "era:hasSequence liste les era:LinearElements qu'un chemin traverse ENTRE son era:startsAt et son era:endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un era:hasSequence vide ou absent est alors parfaitement normal. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément - dans ce dernier cas, ce message et le message plus précis décrivant exactement ce qui ne va pas à l'intérieur de la liste apparaîtront tous deux ensemble comme deux constats distincts pour le même problème de fond."@fr ;
+    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item references, by IRI, something typed as LinearElement."@en ;
+    era:additionalInfo "hasSequence listet die LinearElements auf, die ein Pfad ZWISCHEN seinem startsAt und endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes hasSequence ist in diesem Fall völlig normal. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element über eine IRI auf ein als LinearElement typisiertes Objekt verweist."@de ;
+    era:additionalInfo "hasSequence liste les LinearElements qu'un chemin traverse ENTRE son startsAt et son endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un hasSequence vide ou absent est alors parfaitement normal. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément référence par IRI un objet typé LinearElement."@fr ;
+    .
+
+map-sh:infra-NetLinearReference-hasSequence-members
+    a sh:PropertyShape ;
+    sh:path ( era:hasSequence [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "hasSequence (items)" ;
+    sh:description "Each item of the rdf:List carried by hasSequence." ;
+    sh:order 3 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:LinearElement ;
+    sh:message "Each item of hasSequence must reference an existing era:LinearElement by IRI."@en ;
+    sh:message "Jedes Element von hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
+    sh:message "Chaque élément de hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered hasSequence list, not at the list itself. Each item must be an IRI that points at something typed as era:LinearElement. Note that the message shown is shared across two different possible causes: the item is not an IRI, or it does not point at something typed as era:LinearElement."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten hasSequence-Liste, nicht die Liste selbst. Jedes Element muss eine IRI sein, die auf ein als era:LinearElement typisiertes Objekt verweist. Beachten Sie, dass die angezeigte Meldung zwei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, oder es verweist nicht auf ein als era:LinearElement typisiertes Objekt."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée hasSequence, et non sur la liste elle-même. Chaque élément doit être une IRI pointant vers un objet typé era:LinearElement. Notez que le message affiché couvre deux causes possibles distinctes : l'élément n'est pas une IRI, ou il ne pointe pas vers un objet typé era:LinearElement."@fr ;
     .
 
 map-sh:infra-NetLinearReference-hasSequence-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes map-sh:PrefixDeclarations ;
-    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:hasSequence ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:hasSequence est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:hasSequence ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-map-sh:infra-NetLinearReference-hasSequence-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:hasSequence"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:IRI ;
-        sh:class era:LinearElement ;
-        sh:message "hasSequence must reference an existing era:LinearElement by IRI."@en ;
-        sh:message "era:hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
-        sh:message "era:hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+map-sh:infra-NetLinearReference-hasSequence-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes map-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:hasSequence list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:hasSequence-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:hasSequence. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:hasSequence ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ########################################################################
@@ -1675,6 +1722,7 @@ map-sh:LinearElementProjectionShape
     sh:sparql map-sh:LinearElementProjection-coordinates-listItemCount ;
     sh:property map-sh:LinearElementProjection-linearElement ;
     sh:property map-sh:LinearElementProjection-coordinates ;
+    sh:property map-sh:LinearElementProjection-coordinates-members ;
     sh:severity sh:Violation ;
     .
 
@@ -1707,34 +1755,52 @@ map-sh:LinearElementProjection-coordinates
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "coordinates is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "coordinates ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "coordinates est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node map-sh:LinearElementProjection-coordinates-items ;
+    sh:message "coordinates ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "coordinates est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 2 coordinate points once it exists, since a projection needs at least a start and an end point to describe a line. Note that the message shown here is shared across three different possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI."@en ;
-    era:additionalInfo "Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 2 Koordinatenpunkte enthält, da eine Projektion mindestens einen Start- und einen Endpunkt benötigt, um eine Linie zu beschreiben. Beachten Sie, dass die hier angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI."@de ;
-    era:additionalInfo "Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 2 points de coordonnées, car une projection nécessite au moins un point de départ et un point d'arrivée pour décrire une ligne. Notez que le message affiché ici couvre trois causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI."@fr ;
+    era:additionalInfo "This property's own message covers only whether exactly one rdf:List is carried at all - a separate check, with its own message, additionally requires that list to hold at least 2 coordinate points once it exists, since a projection needs at least a start and an end point to describe a line. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least 2 items, and that every item is typed as LinearElementCoordinate and is itself a valid LinearElementCoordinate."@en ;
+    era:additionalInfo "Die eigene Meldung dieser Eigenschaft deckt nur ab, ob überhaupt genau eine rdf:List getragen wird - eine separate Prüfung mit eigener Meldung verlangt zusätzlich, dass diese Liste, sobald sie existiert, mindestens 2 Koordinatenpunkte enthält, da eine Projektion mindestens einen Start- und einen Endpunkt benötigt, um eine Linie zu beschreiben. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens 2 Elemente enthält, und dass jedes Element als LinearElementCoordinate typisiert ist und selbst die LinearElementCoordinate-Shape erfüllt."@de ;
+    era:additionalInfo "Le message propre à cette propriété ne couvre que le fait qu'exactement une rdf:List soit portée - une vérification distincte, avec son propre message, exige en outre que cette liste, une fois qu'elle existe, contienne au moins 2 points de coordonnées, car une projection nécessite au moins un point de départ et un point d'arrivée pour décrire une ligne. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins 2 éléments, et que chaque élément soit typé LinearElementCoordinate et satisfasse lui-même la shape LinearElementCoordinate."@fr ;
+    .
+
+map-sh:LinearElementProjection-coordinates-members
+    a sh:PropertyShape ;
+    sh:path ( era:coordinates [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "coordinates (items)" ;
+    sh:description "Each item of the rdf:List carried by coordinates." ;
+    sh:order 3 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:LinearElementCoordinate ;
+    sh:node map-sh:LinearElementCoordinateShape ;
+    sh:message "Each item of coordinates must be typed as era:LinearElementCoordinate (blank node or IRI), and must itself be a valid LinearElementCoordinate."@en ;
+    sh:message "Jedes Element von coordinates muss als era:LinearElementCoordinate typisiert sein (Blank Node oder IRI) und selbst die LinearElementCoordinate-Shape erfüllen."@de ;
+    sh:message "Chaque élément de coordinates doit être typé era:LinearElementCoordinate (nœud vide ou IRI), et doit lui-même satisfaire la shape LinearElementCoordinate."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered coordinates list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:LinearElementCoordinate, and must satisfy the LinearElementCoordinate shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:LinearElementCoordinate, or the item fails the LinearElementCoordinate shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:LinearElementCoordinate and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten coordinates-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:LinearElementCoordinate tragen und die LinearElementCoordinate-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:LinearElementCoordinate typisiert, oder das Element erfüllt die LinearElementCoordinate-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:LinearElementCoordinate typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée coordinates, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:LinearElementCoordinate et satisfaire la shape LinearElementCoordinate. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:LinearElementCoordinate, ou l'élément ne satisfait pas la shape LinearElementCoordinate. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:LinearElementCoordinate et est donc validé de manière autonome."@fr ;
     .
 
 map-sh:LinearElementProjection-coordinates-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes map-sh:PrefixDeclarations ;
-    sh:message "era:coordinates is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:coordinates ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:coordinates est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:coordinates is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:coordinates ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:coordinates est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:coordinates ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1742,9 +1808,9 @@ map-sh:LinearElementProjection-coordinates-listWellFormed
 map-sh:LinearElementProjection-coordinates-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes map-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:coordinates must hold at least 2 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:coordinates getragen wird, muss mindestens 2 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:coordinates doit contenir au moins 2 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:coordinates must hold at least 2 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:coordinates getragen wird, muss mindestens 2 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:coordinates doit contenir au moins 2 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1758,21 +1824,6 @@ map-sh:LinearElementProjection-coordinates-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) < 2 )
         """ ;
-    .
-
-map-sh:LinearElementProjection-coordinates-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:coordinates"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node map-sh:LinearElementCoordinateShape ;
-        sh:message "coordinates must be a well-formed LinearElementCoordinate (blank node or IRI)."@en ;
-        sh:message "coordinates muss ein wohlgeformtes era:LinearElementCoordinate sein (Blank Node oder IRI)."@de ;
-        sh:message "coordinates doit être un era:LinearElementCoordinate bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### LinearElementCoordinate ###########################################

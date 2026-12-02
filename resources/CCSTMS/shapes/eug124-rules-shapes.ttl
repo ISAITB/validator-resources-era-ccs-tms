@@ -1,0 +1,1408 @@
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Copyright (c) 2026 LAWCON Consulting GmbH
+#
+# Licensed under the EUPL, Version 1.2 or – as soon as they are approved
+# by the European Commission – subsequent versions of the EUPL (the "Licence");
+# You may not use this work except in compliance with the Licence.
+# You may obtain a copy of the Licence at:
+#
+# https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the Licence is distributed on an "AS IS" basis,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+################################################################################
+#
+#  ETCS L2 engineering rules derived from EUG 18E124 v2- (2024-06-28),
+#  "Balise Engineering for L2 and L3" (incl. ERA/OPI/2020-2 CRs).
+#
+#  Each shape IRI is the rule IRI http://data.europa.eu/949/rules/<RULE-ID>.
+#  A rule with two severities has one shape per severity, suffixed -a and -b.
+#  Named property shapes carry the rule ID followed by a suffix.
+#
+#  Packet numbers are those of SUBSET-026 v4.0.0 as in the model; 18E124 uses
+#  v3.6.0 numbers, which differ for the text messages: plain text P73
+#  (18E124: P72) and fixed text P74 (18E124: P76).
+#
+#  Definitions:
+#    Packet content of a balise group (EUG190-DEF-04): the union of the
+#      packets of its balises,
+#        BaliseGroup era:balises (rdf:List) / rdf:first = Balise
+#        Balise era:etcsPackets / era:trackToTrainPacket / era:trackToTrainPacket_<n>
+#    Telegram (EUG124-DEF-12): the packets of one balise.
+#    Message holder (SS040-DEF-17): a balise group, or an engineered radio
+#      message era:ETCSTrackToTrainRM whose era:trackToTrainRM holds an
+#      ETCSTrackToTrainRM_3, _4, _9, _24, _28 or _33 with
+#      era:hasOptionalTrackToTrainPackets.
+#    System Version X of a group (EUG124-DEF-11): the first digit of
+#      era:etcsMVersion; X = 1 for versions 1.0 and 1.1 (etcs-m-versions/10,
+#      /11). Version "previous" (/00) gives no X.
+#    Switchable group: at least one balise with era:fixed = false.
+#    Marker group (EUG124-DEF-16): a balise group with era:etcsMarker.
+#    delta_pos = 1 m (EUG190-DEF-10).
+#
+################################################################################
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix era:    <http://data.europa.eu/949/> .
+@prefix rules:  <http://data.europa.eu/949/rules/> .
+@prefix qdir:   <http://data.europa.eu/949/concepts/q-dir/> .
+
+rules:EUG124-Shapes
+    a owl:Ontology ;
+    rdfs:label "ETCS L2 engineering rules from EUG 18E124 (balise engineering for L2)"@en ;
+    rdfs:label "ETCS-L2-Projektierungsregeln aus EUG 18E124 (Balisenprojektierung für L2)"@de ;
+    rdfs:label "Règles d'ingénierie ETCS L2 issues de l'EUG 18E124 (ingénierie des balises pour le L2)"@fr ;
+    dct:source "EUG 18E124 v2- (2024-06-28), Balise Engineering for L2 and L3" ;
+    owl:versionInfo "1.0" ;
+    dct:created "2026-11-18"^^xsd:date ;
+    .
+
+
+################################################################################
+#
+#  SPARQL prefix declarations (SHACL 5.3: Turtle prefixes do not apply inside
+#  sh:select; every sh:SPARQLConstraint below carries sh:prefixes).
+#
+################################################################################
+
+rules:EUG124-Prefixes
+    a owl:Ontology ;
+    rdfs:label "Prefixes available to every sh:select in this file"@en ;
+    sh:declare
+        [ sh:prefix "era"  ; sh:namespace "http://data.europa.eu/949/"^^xsd:anyURI ] ,
+        [ sh:prefix "rdf"  ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd"  ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
+        [ sh:prefix "lvl"  ; sh:namespace "http://data.europa.eu/949/concepts/etcs-levels/"^^xsd:anyURI ] ,
+        [ sh:prefix "mver" ; sh:namespace "http://data.europa.eu/949/concepts/etcs-m-versions/"^^xsd:anyURI ] ,
+        [ sh:prefix "mdup" ; sh:namespace "http://data.europa.eu/949/concepts/duplication-type/"^^xsd:anyURI ] ,
+        [ sh:prefix "qdir" ; sh:namespace "http://data.europa.eu/949/concepts/q-dir/"^^xsd:anyURI ] ,
+        [ sh:prefix "dol"  ; sh:namespace "http://data.europa.eu/949/concepts/display-operating-level/"^^xsd:anyURI ] ,
+        [ sh:prefix "dom"  ; sh:namespace "http://data.europa.eu/949/concepts/display-operating-mode/"^^xsd:anyURI ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-DIST-02  Distance between balises of a group
+#
+#  Consecutive balises of a group (n_pig and n_pig + 1) on the same
+#  LinearElement are at least d_min apart, centre to centre:
+#
+#    line speed v               at least one standard size   both reduced size
+#    v <= 180 km/h              2.6 m                        2.3 m
+#    180 < v <= 300 km/h        3.0 m                        3.0 m
+#    300 < v <= 500 km/h        5.0 m                        5.0 m
+#
+#  v is the highest line speed over the pair in either direction: the
+#  governing era:StaticSpeedLimit (largest era:pos <= offset) at either
+#  balise, in era:sameDirProfile and era:oppositeDirProfile, taking the
+#  larger of era:speed and every era:absolutePositiveSpeed. Where the element
+#  has no speed profile, the lowest speed band applies.
+#  A pair on two different LinearElements is not checked here.
+#
+################################################################################
+
+rules:EUG124-DIST-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-DIST-02 Distance between balises of a group"@en ;
+    era:additionalInfo "Consecutive means era:n_pig and era:n_pig + 1; the distance is the difference of era:offsetFromOrigin. The line speed is read from the governing era:StaticSpeedLimit (the largest era:pos not beyond the balise) in era:sameDirProfile and era:oppositeDirProfile, taking the larger of era:speed and every era:absolutePositiveSpeed of a cant deficiency category (EUG190-DEF-09). Both balises and both directions are read, and the highest value counts. Where the element has no speed profile, the lowest speed band applies."@en ;
+    era:additionalInfo "Aufeinanderfolgend heißt era:n_pig und era:n_pig + 1; der Abstand ist die Differenz von era:offsetFromOrigin. Die Streckengeschwindigkeit wird aus der maßgebenden era:StaticSpeedLimit (größte era:pos, die nicht hinter der Balise liegt) in era:sameDirProfile und era:oppositeDirProfile gelesen; es gilt der größere Wert aus era:speed und jeder era:absolutePositiveSpeed einer Überhöhungsfehlbetragskategorie (EUG190-DEF-09). Beide Balisen und beide Richtungen werden gelesen, der höchste Wert zählt. Hat das Element kein Geschwindigkeitsprofil, gilt das niedrigste Geschwindigkeitsband."@de ;
+    era:additionalInfo "Consécutives signifie era:n_pig et era:n_pig + 1 ; la distance est la différence des era:offsetFromOrigin. La vitesse de ligne est lue dans la era:StaticSpeedLimit déterminante (le plus grand era:pos qui ne dépasse pas la balise) de era:sameDirProfile et era:oppositeDirProfile, en retenant la plus grande valeur entre era:speed et chaque era:absolutePositiveSpeed d'une catégorie d'insuffisance de dévers (EUG190-DEF-09). Les deux balises et les deux sens sont lus, la valeur la plus élevée compte. Si l'élément n'a pas de profil de vitesse, la plage de vitesse la plus basse s'applique."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-DIST-02: balises {?b1} and {?value} of this group follow each other (n_pig) but are only {?distance} m apart, centre to centre. At a line speed of {?speed} km/h they must be at least {?min} m apart (2.6 m up to 180 km/h when at least one balise is standard size, 2.3 m when both are reduced size, 3.0 m up to 300 km/h, 5.0 m above). Move the balises apart. References: EUG 18E124 v2- §3.4.1.12; SUBSET-036 v4.0.0 §5.6.3 (Figures 27 and 28), §4.2.5.1 Table 1; SUBSET-040 v4.0.0 §4.1.1.1."@en ;
+        sh:message "EUG124-DIST-02: die Balisen {?b1} und {?value} dieser Gruppe folgen aufeinander (n_pig), sind aber nur {?distance} m voneinander entfernt (Mitte zu Mitte). Bei einer Streckengeschwindigkeit von {?speed} km/h müssen es mindestens {?min} m sein (2,6 m bis 180 km/h, wenn mindestens eine Balise Standardgröße hat, 2,3 m, wenn beide reduzierte Größe haben, 3,0 m bis 300 km/h, 5,0 m darüber). Die Balisen weiter auseinander setzen. Referenzen: EUG 18E124 v2- §3.4.1.12; SUBSET-036 v4.0.0 §5.6.3 (Bilder 27 und 28), §4.2.5.1 Tabelle 1; SUBSET-040 v4.0.0 §4.1.1.1."@de ;
+        sh:message "EUG124-DIST-02 : les balises {?b1} et {?value} de ce groupe se suivent (n_pig) mais ne sont distantes que de {?distance} m, centre à centre. À une vitesse de ligne de {?speed} km/h, elles doivent être distantes d'au moins {?min} m (2,6 m jusqu'à 180 km/h si au moins une balise est de taille standard, 2,3 m si les deux sont de taille réduite, 3,0 m jusqu'à 300 km/h, 5,0 m au-delà). Écartez les balises. Références : EUG 18E124 v2- §3.4.1.12 ; SUBSET-036 v4.0.0 §5.6.3 (figures 27 et 28), §4.2.5.1 tableau 1 ; SUBSET-040 v4.0.0 §4.1.1.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?b1 ?distance ?speed ?min
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first ?b1 .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?b1    era:n_pig ?n1 .
+                ?value era:n_pig ?n2 .
+                FILTER ( ?n2 = ?n1 + 1 )
+                ?b1    era:topologicalCoordinate ?t1 .
+                ?t1    era:onLinearElement ?le ; era:offsetFromOrigin ?x1 .
+                ?value era:topologicalCoordinate ?t2 .
+                ?t2    era:onLinearElement ?le ; era:offsetFromOrigin ?x2 .
+                ?b1    era:standardSize ?s1 .
+                ?value era:standardSize ?s2 .
+
+                # candidate line speeds at either balise, in either direction
+                $this era:balises/rdf:rest*/rdf:first ?bx .
+                FILTER ( sameTerm(?bx, ?b1) || sameTerm(?bx, ?value) )
+                ?bx era:topologicalCoordinate/era:offsetFromOrigin ?xg .
+                ?lesp era:linearElement ?le ;
+                      era:sameDirProfile|era:oppositeDirProfile ?sp .
+                ?sp   era:staticSpeedProfile ?ssl .
+                ?ssl  era:pos ?pos .
+                FILTER ( ?pos <= ?xg )
+                FILTER NOT EXISTS {
+                    ?sp era:staticSpeedProfile ?sslN .
+                    ?sslN era:pos ?posN .
+                    FILTER ( ?posN > ?pos && ?posN <= ?xg )
+                }
+                ?ssl era:speed|era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?speed .
+
+                # keep the highest candidate speed only
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first ?by .
+                    FILTER ( sameTerm(?by, ?b1) || sameTerm(?by, ?value) )
+                    ?by era:topologicalCoordinate/era:offsetFromOrigin ?xh .
+                    ?lespH era:linearElement ?le ;
+                           era:sameDirProfile|era:oppositeDirProfile ?spH .
+                    ?spH  era:staticSpeedProfile ?sslH .
+                    ?sslH era:pos ?posH .
+                    FILTER ( ?posH <= ?xh )
+                    FILTER NOT EXISTS {
+                        ?spH era:staticSpeedProfile ?sslHN .
+                        ?sslHN era:pos ?posHN .
+                        FILTER ( ?posHN > ?posH && ?posHN <= ?xh )
+                    }
+                    ?sslH era:speed|era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?higher .
+                    FILTER ( ?higher > ?speed )
+                }
+
+                BIND ( ABS(?x2 - ?x1) AS ?distance )
+                BIND ( IF(?speed > 300, 5.0, IF(?speed > 180, 3.0, IF(?s1 || ?s2, 2.6, 2.3))) AS ?min )
+                FILTER ( ?distance < ?min )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-DIST-02: balises {?b1} and {?value} of this group follow each other (n_pig) but are only {?distance} m apart, centre to centre. The track has no speed profile, so the lowest speed band applies, and even there they must be at least {?min} m apart (2.6 m when at least one balise is standard size, 2.3 m when both are reduced size). Move the balises apart. References: EUG 18E124 v2- §3.4.1.12; SUBSET-036 v4.0.0 §5.6.3, §4.2.5.1 Table 1; SUBSET-040 v4.0.0 §4.1.1.1."@en ;
+        sh:message "EUG124-DIST-02: die Balisen {?b1} und {?value} dieser Gruppe folgen aufeinander (n_pig), sind aber nur {?distance} m voneinander entfernt (Mitte zu Mitte). Das Gleis hat kein Geschwindigkeitsprofil, daher gilt der niedrigste Geschwindigkeitsbereich, und selbst dort sind mindestens {?min} m nötig (2,6 m, wenn mindestens eine Balise Standardgröße hat, 2,3 m, wenn beide reduzierte Größe haben). Die Balisen weiter auseinander setzen. Referenzen: EUG 18E124 v2- §3.4.1.12; SUBSET-036 v4.0.0 §5.6.3, §4.2.5.1 Tabelle 1; SUBSET-040 v4.0.0 §4.1.1.1."@de ;
+        sh:message "EUG124-DIST-02 : les balises {?b1} et {?value} de ce groupe se suivent (n_pig) mais ne sont distantes que de {?distance} m, centre à centre. La voie n'a pas de profil de vitesse ; la plage de vitesse la plus basse s'applique donc, et même là il faut au moins {?min} m (2,6 m si au moins une balise est de taille standard, 2,3 m si les deux sont de taille réduite). Écartez les balises. Références : EUG 18E124 v2- §3.4.1.12 ; SUBSET-036 v4.0.0 §5.6.3, §4.2.5.1 tableau 1 ; SUBSET-040 v4.0.0 §4.1.1.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?b1 ?distance ?min
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first ?b1 .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?b1    era:n_pig ?n1 .
+                ?value era:n_pig ?n2 .
+                FILTER ( ?n2 = ?n1 + 1 )
+                ?b1    era:topologicalCoordinate ?t1 .
+                ?t1    era:onLinearElement ?le ; era:offsetFromOrigin ?x1 .
+                ?value era:topologicalCoordinate ?t2 .
+                ?t2    era:onLinearElement ?le ; era:offsetFromOrigin ?x2 .
+                ?b1    era:standardSize ?s1 .
+                ?value era:standardSize ?s2 .
+                FILTER NOT EXISTS { ?lesp era:linearElement ?le }
+                BIND ( ABS(?x2 - ?x1) AS ?distance )
+                BIND ( IF(?s1 || ?s2, 2.6, 2.3) AS ?min )
+                FILTER ( ?distance < ?min )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SV-01  Packet 0 only in System Version X >= 2
+#
+################################################################################
+
+rules:EUG124-SV-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SV-01 Packet 0 only in System Version X >= 2"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SV-01: this balise group has System Version 1 (era:etcsMVersion {?version}) but carries packet 0 (Virtual Balise Cover marker). Packet 0 exists only from System Version 2 and has no L_PACKET, so an on-board running System Version 1 cannot skip it and cannot decode the telegram. Remove packet 0, or raise the group's System Version. References: EUG 18E124 v2- §4.3.6.1, §4.3.6.2, §4.3.4.4."@en ;
+        sh:message "EUG124-SV-01: diese Balisengruppe hat Systemversion 1 (era:etcsMVersion {?version}), enthält aber Paket 0 (Virtual-Balise-Cover-Marker). Paket 0 gibt es erst ab Systemversion 2 und es hat kein L_PACKET; ein Fahrzeuggerät in Systemversion 1 kann es daher nicht überspringen und das Telegramm nicht decodieren. Paket 0 entfernen oder die Systemversion der Gruppe anheben. Referenzen: EUG 18E124 v2- §4.3.6.1, §4.3.6.2, §4.3.4.4."@de ;
+        sh:message "EUG124-SV-01 : ce groupe de balises a la version de système 1 (era:etcsMVersion {?version}) mais porte le paquet 0 (marqueur de couverture de balise virtuelle). Le paquet 0 n'existe qu'à partir de la version de système 2 et n'a pas de L_PACKET ; un bord en version de système 1 ne peut donc pas le sauter ni décoder le télégramme. Retirez le paquet 0 ou relevez la version de système du groupe. Références : EUG 18E124 v2- §4.3.6.1, §4.3.6.2, §4.3.4.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?version
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                BIND ( STRAFTER(STR(?mv), "etcs-m-versions/") AS ?code )
+                BIND ( CONCAT(SUBSTR(?code, 1, 1), ".", SUBSTR(?code, 2, 1)) AS ?version )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0 ?p0 .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SV-02  Packets 88 and 181 only in System Version X >= 2
+#
+################################################################################
+
+rules:EUG124-SV-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SV-02 Packets 88 and 181 only in System Version X >= 2"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SV-02: this balise group has System Version 1 (era:etcsMVersion {?version}) but carries packet {?value}. Packets 88 (level crossing information) and 181 (generic LS function marker) exist only from System Version 2, so an on-board running System Version 1 does not use them. Remove the packet, or raise the group's System Version. References: EUG 18E124 v2- §4.18.6.1, §4.27.6.1."@en ;
+        sh:message "EUG124-SV-02: diese Balisengruppe hat Systemversion 1 (era:etcsMVersion {?version}), enthält aber Paket {?value}. Die Pakete 88 (Bahnübergangsinformation) und 181 (generischer LS-Funktionsmarker) gibt es erst ab Systemversion 2; ein Fahrzeuggerät in Systemversion 1 verwendet sie nicht. Das Paket entfernen oder die Systemversion der Gruppe anheben. Referenzen: EUG 18E124 v2- §4.18.6.1, §4.27.6.1."@de ;
+        sh:message "EUG124-SV-02 : ce groupe de balises a la version de système 1 (era:etcsMVersion {?version}) mais porte le paquet {?value}. Les paquets 88 (information de passage à niveau) et 181 (marqueur générique de fonction LS) n'existent qu'à partir de la version de système 2 ; un bord en version de système 1 ne les utilise pas. Retirez le paquet ou relevez la version de système du groupe. Références : EUG 18E124 v2- §4.18.6.1, §4.27.6.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?version
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                BIND ( STRAFTER(STR(?mv), "etcs-m-versions/") AS ?code )
+                BIND ( CONCAT(SUBSTR(?code, 1, 1), ".", SUBSTR(?code, 2, 1)) AS ?version )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w .
+                ?w era:trackToTrainPacket/(era:trackToTrainPacket_88|era:trackToTrainPacket_181) ?p ;
+                   era:packetId ?value .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SV-03  Packets 2, 6, 135 and 145 not in System Version 1.0
+#
+################################################################################
+
+rules:EUG124-SV-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SV-03 Packets 2, 6, 135 and 145 not in System Version 1.0"@en ;
+    era:additionalInfo "Only System Version 1.0 (era:etcsMVersion etcs-m-versions/10) is reported; version 1.1 accepts these packets."@en ;
+    era:additionalInfo "Nur Systemversion 1.0 (era:etcsMVersion etcs-m-versions/10) wird gemeldet; Version 1.1 akzeptiert diese Pakete."@de ;
+    era:additionalInfo "Seule la version de système 1.0 (era:etcsMVersion etcs-m-versions/10) est signalée ; la version 1.1 accepte ces paquets."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SV-03: this balise group has System Version 1.0 but carries packet {?value}. Packets 2, 6, 135 and 145 exist from System Version 1.1, and an on-board of Baseline 2 ignores them. Remove the packet, or use System Version 1.1 or higher. References: EUG 18E124 v2- §4.4.6, §4.6.6, §4.23.6, §4.26.6."@en ;
+        sh:message "EUG124-SV-03: diese Balisengruppe hat Systemversion 1.0, enthält aber Paket {?value}. Die Pakete 2, 6, 135 und 145 gibt es ab Systemversion 1.1; ein Fahrzeuggerät der Baseline 2 ignoriert sie. Das Paket entfernen oder Systemversion 1.1 oder höher verwenden. Referenzen: EUG 18E124 v2- §4.4.6, §4.6.6, §4.23.6, §4.26.6."@de ;
+        sh:message "EUG124-SV-03 : ce groupe de balises a la version de système 1.0 mais porte le paquet {?value}. Les paquets 2, 6, 135 et 145 existent à partir de la version de système 1.1, et un bord de Baseline 2 les ignore. Retirez le paquet ou utilisez la version de système 1.1 ou plus. Références : EUG 18E124 v2- §4.4.6, §4.6.6, §4.23.6, §4.26.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsMVersion mver:10 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w .
+                ?w era:trackToTrainPacket/(era:trackToTrainPacket_2|era:trackToTrainPacket_6|era:trackToTrainPacket_135|era:trackToTrainPacket_145) ?p ;
+                   era:packetId ?value .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SV-04  Fixed text message not in System Version X = 1
+#
+################################################################################
+
+rules:EUG124-SV-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SV-04 Fixed text message not in System Version X = 1"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SV-04: this balise group has System Version 1 (era:etcsMVersion {?version}) but carries packet 74, the fixed text message (18E124: packet 76). In System Version 1.0 the Q_TEXT values are undefined and the on-board reaction is unpredictable; in 1.1 the packet is ignored. Use a plain text message, or raise the group's System Version. References: EUG 18E124 v2- §4.16.6.1 to §4.16.6.3."@en ;
+        sh:message "EUG124-SV-04: diese Balisengruppe hat Systemversion 1 (era:etcsMVersion {?version}), enthält aber Paket 74, die feste Textnachricht (18E124: Paket 76). In Systemversion 1.0 sind die Q_TEXT-Werte nicht definiert und die Reaktion des Fahrzeuggeräts ist nicht vorhersehbar; in 1.1 wird das Paket ignoriert. Eine Klartextnachricht verwenden oder die Systemversion der Gruppe anheben. Referenzen: EUG 18E124 v2- §4.16.6.1 bis §4.16.6.3."@de ;
+        sh:message "EUG124-SV-04 : ce groupe de balises a la version de système 1 (era:etcsMVersion {?version}) mais porte le paquet 74, message texte fixe (18E124 : paquet 76). En version de système 1.0, les valeurs de Q_TEXT ne sont pas définies et la réaction du bord est imprévisible ; en 1.1, le paquet est ignoré. Utilisez un message en texte libre ou relevez la version de système du groupe. Références : EUG 18E124 v2- §4.16.6.1 à §4.16.6.3."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?version
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                BIND ( STRAFTER(STR(?mv), "etcs-m-versions/") AS ?code )
+                BIND ( CONCAT(SUBSTR(?code, 1, 1), ".", SUBSTR(?code, 2, 1)) AS ?version )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_74 ?p .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SV-05  D_VALIDNV "now" not in System Version X = 1
+#
+#  The special value "now" of D_VALIDNV (32767) is stored as 32767 * r, with
+#  r = 0.1 / 1 / 10 m for era:q_scale 0 / 1 / 2 (EUG124-DEF-15). Without
+#  q_scale any of 3276.7, 32767 and 327670 m is reported.
+#
+################################################################################
+
+rules:EUG124-SV-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SV-05 D_VALIDNV now not in System Version X = 1"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported. A distance with the special value 32767 is stored in metres as 32767 x r, where r = 0.1 m, 1 m or 10 m for era:q_scale 0, 1 or 2 (EUG124-DEF-15). A packet without era:q_scale is checked against all three values 3276.7 m, 32767 m and 327670 m."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet. Eine Entfernung mit dem Sonderwert 32767 wird in Metern als 32767 x r gespeichert, mit r = 0,1 m, 1 m oder 10 m für era:q_scale 0, 1 oder 2 (EUG124-DEF-15). Ein Paket ohne era:q_scale wird gegen alle drei Werte 3276,7 m, 32767 m und 327670 m geprüft."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé. Une distance ayant la valeur spéciale 32767 est stockée en mètres comme 32767 x r, avec r = 0,1 m, 1 m ou 10 m pour era:q_scale 0, 1 ou 2 (EUG124-DEF-15). Un paquet sans era:q_scale est comparé aux trois valeurs 3276,7 m, 32767 m et 327670 m."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SV-05: packet 3 (National Values) of this System Version 1 balise group has era:d_validnv = {?value} m, the special value \"now\" (32767). In System Version 1 the value 32767 is a real distance, so the National Values become valid only after it. The value 0 shall be used for immediate validity. References: EUG 18E124 v2- §4.5.6.4, §4.5.6.4.1."@en ;
+        sh:message "EUG124-SV-05: Paket 3 (Nationale Werte) dieser Balisengruppe in Systemversion 1 hat era:d_validnv = {?value} m, den Sonderwert \"jetzt\" (32767). In Systemversion 1 ist der Wert 32767 eine echte Entfernung, die Nationalen Werte gelten also erst danach. Für sofortige Gültigkeit ist der Wert 0 zu verwenden. Referenzen: EUG 18E124 v2- §4.5.6.4, §4.5.6.4.1."@de ;
+        sh:message "EUG124-SV-05 : le paquet 3 (valeurs nationales) de ce groupe de balises en version de système 1 a era:d_validnv = {?value} m, la valeur spéciale « maintenant » (32767). En version de système 1, la valeur 32767 est une vraie distance, et les valeurs nationales ne deviennent valables qu'après elle. La valeur 0 doit être utilisée pour une validité immédiate. Références : EUG 18E124 v2- §4.5.6.4, §4.5.6.4.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w .
+                ?w era:trackToTrainPacket/era:trackToTrainPacket_3 ?p3 .
+                ?p3 era:d_validnv ?value .
+                OPTIONAL { ?w era:q_scale ?qs }
+                FILTER (
+                    ( BOUND(?qs) && ( ( ?qs = 0 && ?value = 3276.7 ) ||
+                                      ( ?qs = 1 && ?value = 32767 ) ||
+                                      ( ?qs = 2 && ?value = 327670 ) ) )
+                    || ( !BOUND(?qs) && ( ?value = 3276.7 || ?value = 32767 || ?value = 327670 ) )
+                )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-CH-01  Packets that cannot be sent by balise
+#
+################################################################################
+
+rules:EUG124-CH-01
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-CH-01 Packets that cannot be sent by balise"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-CH-01: this balise carries packet {?value}, which cannot be transmitted by balise. Packets 15, 57, 58, 63, 64 and 140 are sent only by radio. Remove the packet from the balise telegram. Reference: EUG 18E124 v2- §4.1.4, Table 3."@en ;
+        sh:message "EUG124-CH-01: diese Balise enthält Paket {?value}, das nicht per Balise übertragen werden kann. Die Pakete 15, 57, 58, 63, 64 und 140 werden nur per Funk gesendet. Das Paket aus dem Balisentelegramm entfernen. Referenz: EUG 18E124 v2- §4.1.4, Tabelle 3."@de ;
+        sh:message "EUG124-CH-01 : cette balise porte le paquet {?value}, qui ne peut pas être transmis par balise. Les paquets 15, 57, 58, 63, 64 et 140 ne sont envoyés que par radio. Retirez le paquet du télégramme de la balise. Référence : EUG 18E124 v2- §4.1.4, Tableau 3."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsPackets/era:packetId ?value .
+                FILTER ( ?value = 15 || ?value = 57 || ?value = 58 || ?value = 63 || ?value = 64 || ?value = 140 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-CH-02  Packets with no L2 use by balise
+#
+#  Packet 5 (linking) is not listed: the model keeps linking in packet 5.
+#  Packet numbers are compared by value (era:packetId).
+#
+################################################################################
+
+rules:EUG124-CH-02
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-CH-02 Packets with no L2 use by balise"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-CH-02: this balise carries packet {?value}, which is valid ETCS but gives nothing in level 2 when sent by balise: in level 2 the RBC provides this information. Check whether the packet is needed, for example for a level 1 or NTC area. Reference: EUG 18E124 v2- §4.1.2 (Table 1), §4.1.3 (Table 2)."@en ;
+        sh:message "EUG124-CH-02: diese Balise enthält Paket {?value}, das gültiges ETCS ist, per Balise in Level 2 aber nichts bewirkt: in Level 2 liefert das RBC diese Information. Prüfen, ob das Paket benötigt wird, zum Beispiel für einen Level-1- oder NTC-Bereich. Referenz: EUG 18E124 v2- §4.1.2 (Tabelle 1), §4.1.3 (Tabelle 2)."@de ;
+        sh:message "EUG124-CH-02 : cette balise porte le paquet {?value}, qui est de l'ETCS valide mais n'apporte rien en niveau 2 quand il est envoyé par balise : en niveau 2, le RBC fournit cette information. Vérifiez si le paquet est nécessaire, par exemple pour une zone de niveau 1 ou NTC. Référence : EUG 18E124 v2- §4.1.2 (Tableau 1), §4.1.3 (Tableau 2)."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsPackets/era:packetId ?value .
+                FILTER ( ?value = 16 || ?value = 21 || ?value = 27 || ?value = 39 || ?value = 40 ||
+                         ?value = 49 || ?value = 51 || ?value = 52 || ?value = 68 || ?value = 69 ||
+                         ?value = 70 || ?value = 71 || ?value = 80 || ?value = 133 || ?value = 136 ||
+                         ?value = 138 || ?value = 139 || ?value = 180 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-01  Packet 0 in every balise of the group
+#
+################################################################################
+
+rules:EUG124-VBC-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-VBC-01 Packet 0 in every balise of the group"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-01: a balise of this group carries packet 0 with era:nid_vbcmk {?marker}, but balise {?value} of the same group does not. Packet 0 acts on its own telegram only, so a partly covered group gives a message consistency error on board. Every balise of the group should include packet 0 with the same marker. Reference: EUG 18E124 v2- §4.3.4.2."@en ;
+        sh:message "EUG124-VBC-01: eine Balise dieser Gruppe enthält Paket 0 mit era:nid_vbcmk {?marker}, Balise {?value} derselben Gruppe aber nicht. Paket 0 wirkt nur auf sein eigenes Telegramm; eine teilweise abgedeckte Gruppe führt an Bord zu einem Fehler der Nachrichtenkonsistenz. Jede Balise der Gruppe sollte Paket 0 mit demselben Marker enthalten. Referenz: EUG 18E124 v2- §4.3.4.2."@de ;
+        sh:message "EUG124-VBC-01 : une balise de ce groupe porte le paquet 0 avec era:nid_vbcmk {?marker}, mais la balise {?value} du même groupe ne le porte pas. Le paquet 0 n'agit que sur son propre télégramme ; un groupe partiellement couvert provoque à bord une erreur de cohérence du message. Chaque balise du groupe devrait inclure le paquet 0 avec le même marqueur. Référence : EUG 18E124 v2- §4.3.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?marker
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0/era:nid_vbcmk ?marker .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                FILTER NOT EXISTS {
+                    ?value era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0/era:nid_vbcmk ?m .
+                    FILTER ( ?m = ?marker )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-02  No packet 6 beside packet 0 with the same marker
+#
+################################################################################
+
+rules:EUG124-VBC-02
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-VBC-02 No packet 6 beside packet 0 with the same marker"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-02: this balise carries packet 0 and packet 6 with the same Virtual Balise Cover marker (era:nid_vbcmk {?value}). The telegram would set or remove the very cover that makes it ignored. Do not put packet 6 in a telegram covered by the same marker. Reference: EUG 18E124 v2- §4.6.4.2."@en ;
+        sh:message "EUG124-VBC-02: diese Balise enthält Paket 0 und Paket 6 mit demselben Virtual-Balise-Cover-Marker (era:nid_vbcmk {?value}). Das Telegramm würde genau die Abdeckung setzen oder entfernen, durch die es ignoriert wird. Paket 6 nicht in ein Telegramm legen, das durch denselben Marker abgedeckt ist. Referenz: EUG 18E124 v2- §4.6.4.2."@de ;
+        sh:message "EUG124-VBC-02 : cette balise porte le paquet 0 et le paquet 6 avec le même marqueur de couverture de balise virtuelle (era:nid_vbcmk {?value}). Le télégramme activerait ou retirerait la couverture même qui le fait ignorer. Ne placez pas le paquet 6 dans un télégramme couvert par le même marqueur. Référence : EUG 18E124 v2- §4.6.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0/era:nid_vbcmk ?value .
+                $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_6/era:nid_vbcmk ?m6 .
+                FILTER ( ?m6 = ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-03  Country of packet 6 matches the covered groups
+#
+#  For every packet 6 in a balise group, at least one group carrying packet 0
+#  with the same era:nid_vbcmk has era:nid_c equal to the packet's nid_c.
+#
+################################################################################
+
+rules:EUG124-VBC-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-VBC-03 Country of packet 6 matches the covered groups"@en ;
+    era:additionalInfo "The covered groups are the groups in the data set that carry packet 0 with the same era:nid_vbcmk. At least one of them must have the era:nid_c of the packet 6."@en ;
+    era:additionalInfo "Die abgedeckten Gruppen sind die Gruppen im Datensatz, die Paket 0 mit derselben era:nid_vbcmk enthalten. Mindestens eine davon muss die era:nid_c des Pakets 6 haben."@de ;
+    era:additionalInfo "Les groupes couverts sont les groupes du jeu de données qui portent le paquet 0 avec le même era:nid_vbcmk. Au moins l'un d'eux doit avoir le era:nid_c du paquet 6."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-03: packet 6 of this group handles the Virtual Balise Cover (era:nid_vbcmk {?value}, era:nid_c {?country}), but no balise group of country {?country} carries packet 0 with that marker. A cover is identified by marker and country together, so it never matches a telegram. Check the country of the packet 6 against the groups it should cover. References: EUG 18E124 v2- §4.3.4.3.1, §5.1.3.1."@en ;
+        sh:message "EUG124-VBC-03: Paket 6 dieser Gruppe betrifft die Virtual-Balise-Cover-Abdeckung (era:nid_vbcmk {?value}, era:nid_c {?country}), aber keine Balisengruppe des Landes {?country} enthält Paket 0 mit diesem Marker. Eine Abdeckung ist durch Marker und Land gemeinsam bestimmt und passt daher zu keinem Telegramm. Das Land des Pakets 6 mit den abzudeckenden Gruppen abgleichen. Referenzen: EUG 18E124 v2- §4.3.4.3.1, §5.1.3.1."@de ;
+        sh:message "EUG124-VBC-03 : le paquet 6 de ce groupe traite la couverture de balise virtuelle (era:nid_vbcmk {?value}, era:nid_c {?country}), mais aucun groupe de balises du pays {?country} ne porte le paquet 0 avec ce marqueur. Une couverture est identifiée par le marqueur et le pays ensemble ; elle ne correspond donc à aucun télégramme. Vérifiez le pays du paquet 6 par rapport aux groupes à couvrir. Références : EUG 18E124 v2- §4.3.4.3.1, §5.1.3.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?country
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_6 ?p6 .
+                ?p6 era:nid_vbcmk ?value ;
+                    era:nid_c ?country .
+                FILTER NOT EXISTS {
+                    ?g a era:BaliseGroup ;
+                       era:nid_c ?gc ;
+                       era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0/era:nid_vbcmk ?m .
+                    FILTER ( ?m = ?value && ?gc = ?country )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-04  Cover without a set or a removal order
+#
+#  (a) A group carrying packet 0 whose (nid_vbcmk, group nid_c) is set by no
+#      packet 6 with q_vbco = true anywhere in the data.
+#  (b) A group carrying a setting packet 6 whose (nid_vbcmk, nid_c) is removed
+#      by no packet 6 with q_vbco = false anywhere in the data.
+#
+################################################################################
+
+rules:EUG124-VBC-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-VBC-04 Cover without a set or a removal order"@en ;
+    era:additionalInfo "(a) A group carrying packet 0 whose marker (era:nid_vbcmk with the group's era:nid_c) is set by no packet 6 with era:q_vbco = true. (b) A group carrying a setting packet 6 whose marker is removed by no packet 6 with era:q_vbco = false. The setting or removing packet 6 may be in any group of the data set."@en ;
+    era:additionalInfo "(a) Eine Gruppe mit Paket 0, deren Marker (era:nid_vbcmk mit der era:nid_c der Gruppe) von keinem Paket 6 mit era:q_vbco = true gesetzt wird. (b) Eine Gruppe mit einem setzenden Paket 6, deren Marker von keinem Paket 6 mit era:q_vbco = false aufgehoben wird. Das setzende oder aufhebende Paket 6 darf in jeder Gruppe des Datensatzes stehen."@de ;
+    era:additionalInfo "(a) Un groupe portant le paquet 0 dont le marqueur (era:nid_vbcmk avec le era:nid_c du groupe) n'est activé par aucun paquet 6 avec era:q_vbco = true. (b) Un groupe portant un paquet 6 d'activation dont le marqueur n'est levé par aucun paquet 6 avec era:q_vbco = false. Le paquet 6 d'activation ou de levée peut se trouver dans n'importe quel groupe du jeu de données."@fr ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-04: this group carries packet 0 with era:nid_vbcmk {?value}, but no packet 6 in the data sets that cover for country {?country} (era:q_vbco = true). The cover then works only if the driver enters it at Start of Mission. Check whether a setting packet 6 is intended. References: EUG 18E124 v2- §4.6.4.1, §5.1.3.2, §5.1.4.1.4."@en ;
+        sh:message "EUG124-VBC-04: diese Gruppe enthält Paket 0 mit era:nid_vbcmk {?value}, aber kein Paket 6 in den Daten setzt diese Abdeckung für das Land {?country} (era:q_vbco = true). Die Abdeckung wirkt dann nur, wenn der Triebfahrzeugführer sie beim Start of Mission eingibt. Prüfen, ob ein setzendes Paket 6 vorgesehen ist. Referenzen: EUG 18E124 v2- §4.6.4.1, §5.1.3.2, §5.1.4.1.4."@de ;
+        sh:message "EUG124-VBC-04 : ce groupe porte le paquet 0 avec era:nid_vbcmk {?value}, mais aucun paquet 6 des données n'active cette couverture pour le pays {?country} (era:q_vbco = true). La couverture ne fonctionne alors que si le conducteur la saisit au Start of Mission. Vérifiez si un paquet 6 d'activation est prévu. Références : EUG 18E124 v2- §4.6.4.1, §5.1.3.2, §5.1.4.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?country
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0/era:nid_vbcmk ?value .
+                $this era:nid_c ?country .
+                FILTER NOT EXISTS {
+                    ?any era:trackToTrainPacket_6 ?p6 .
+                    ?p6 era:q_vbco ?q ; era:nid_vbcmk ?m ; era:nid_c ?c .
+                    FILTER ( ?q = true && ?m = ?value && ?c = ?country )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-04: packet 6 of this group sets the Virtual Balise Cover era:nid_vbcmk {?value} for country {?country}, but no packet 6 in the data removes it (era:q_vbco = false). The cover then stays until the driver removes it at Start of Mission or its validity time ends. Check whether a removing packet 6 is intended. References: EUG 18E124 v2- §4.6.4.1, §5.1.4.1.4."@en ;
+        sh:message "EUG124-VBC-04: Paket 6 dieser Gruppe setzt die Virtual-Balise-Cover-Abdeckung era:nid_vbcmk {?value} für das Land {?country}, aber kein Paket 6 in den Daten entfernt sie (era:q_vbco = false). Die Abdeckung bleibt dann bestehen, bis der Triebfahrzeugführer sie beim Start of Mission entfernt oder ihre Gültigkeitsdauer endet. Prüfen, ob ein entfernendes Paket 6 vorgesehen ist. Referenzen: EUG 18E124 v2- §4.6.4.1, §5.1.4.1.4."@de ;
+        sh:message "EUG124-VBC-04 : le paquet 6 de ce groupe active la couverture de balise virtuelle era:nid_vbcmk {?value} pour le pays {?country}, mais aucun paquet 6 des données ne la retire (era:q_vbco = false). La couverture reste alors active jusqu'à ce que le conducteur la retire au Start of Mission ou que sa durée de validité expire. Vérifiez si un paquet 6 de retrait est prévu. Références : EUG 18E124 v2- §4.6.4.1, §5.1.4.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?country
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_6 ?set .
+                ?set era:q_vbco ?qs ; era:nid_vbcmk ?value ; era:nid_c ?country .
+                FILTER ( ?qs = true )
+                FILTER NOT EXISTS {
+                    ?any era:trackToTrainPacket_6 ?rem .
+                    ?rem era:q_vbco ?q ; era:nid_vbcmk ?m ; era:nid_c ?c .
+                    FILTER ( ?q = false && ?m = ?value && ?c = ?country )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-06  Level transition to L1 without packet 0
+#
+################################################################################
+
+rules:EUG124-VBC-06
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-VBC-06 Level transition to L1 without packet 0"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-06: packet 41 of this balise orders a transition to level 1 (top-level era:m_leveltr = level 1), but the telegram carries no packet 0. Where level 1 functions are to be excluded, the level 1 telegrams are covered by a Virtual Balise Cover, so that trains in level 2 ignore them. Check whether packet 0 is needed. Reference: EUG 18E124 v2- §5.1.4.1.1."@en ;
+        sh:message "EUG124-VBC-06: Paket 41 dieser Balise ordnet einen Übergang nach Level 1 an (oberstes era:m_leveltr = Level 1), das Telegramm enthält aber kein Paket 0. Wo Level-1-Funktionen ausgeschlossen werden sollen, werden die Level-1-Telegramme durch ein Virtual Balise Cover abgedeckt, damit Züge in Level 2 sie ignorieren. Prüfen, ob Paket 0 benötigt wird. Referenz: EUG 18E124 v2- §5.1.4.1.1."@de ;
+        sh:message "EUG124-VBC-06 : le paquet 41 de cette balise ordonne une transition vers le niveau 1 (era:m_leveltr de premier rang = niveau 1), mais le télégramme ne porte pas de paquet 0. Là où les fonctions de niveau 1 doivent être exclues, les télégrammes de niveau 1 sont couverts par une couverture de balise virtuelle, afin que les trains en niveau 2 les ignorent. Vérifiez si le paquet 0 est nécessaire. Référence : EUG 18E124 v2- §5.1.4.1.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr lvl:20 .
+                FILTER NOT EXISTS {
+                    $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0 ?p0 .
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-VBC-07  Packet 0 with packet 44 for a national system
+#
+################################################################################
+
+rules:EUG124-VBC-07
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-VBC-07 Packet 0 with packet 44 for a national system"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-VBC-07: this balise carries packet 0 together with packet 44 for a national system (era:nid_xuser = 102). A stand-alone class B on-board may fail to find packet 44 behind packet 0. 18E124 then advises System Version 1.1 with packet 200. Check the national system's behaviour. References: EUG 18E124 v2- §4.3.4.4, §4.9.4.2."@en ;
+        sh:message "EUG124-VBC-07: diese Balise enthält Paket 0 zusammen mit Paket 44 für ein nationales System (era:nid_xuser = 102). Ein eigenständiges Klasse-B-Fahrzeuggerät findet Paket 44 hinter Paket 0 möglicherweise nicht. 18E124 empfiehlt dann Systemversion 1.1 mit Paket 200. Das Verhalten des nationalen Systems prüfen. Referenzen: EUG 18E124 v2- §4.3.4.4, §4.9.4.2."@de ;
+        sh:message "EUG124-VBC-07 : cette balise porte le paquet 0 avec un paquet 44 destiné à un système national (era:nid_xuser = 102). Un bord classe B autonome peut ne pas trouver le paquet 44 derrière le paquet 0. L'18E124 conseille alors la version de système 1.1 avec le paquet 200. Vérifiez le comportement du système national. Références : EUG 18E124 v2- §4.3.4.4, §4.9.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_0 ?p0 .
+                $this era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_44/era:nid_xuser ?x .
+                FILTER ( ?x = 102 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-LVL-01-a  Packets 41 and 46 not in one message, System Version 1
+#  EUG124-LVL-01-b  Packets 41 and 46 not in one message, other versions
+#
+################################################################################
+
+rules:EUG124-LVL-01-a
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-LVL-01 (a) Packets 41 and 46 not in one message (System Version 1)"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-LVL-01: this System Version 1 balise group (era:etcsMVersion {?version}) carries both packet 41 (level transition order) and packet 46 (conditional level transition order). This is forbidden: an on-board running System Version 1 may let the packet 46 cancel the packet 41. Put the two packets in different groups. References: EUG 18E124 v2- §4.11.4.2; SUBSET-040 v4.0.0 §6.2.1.3.1."@en ;
+        sh:message "EUG124-LVL-01: diese Balisengruppe in Systemversion 1 (era:etcsMVersion {?version}) enthält sowohl Paket 41 (Levelübergangsauftrag) als auch Paket 46 (bedingter Levelübergangsauftrag). Das ist verboten: ein Fahrzeuggerät in Systemversion 1 kann Paket 41 durch Paket 46 aufheben lassen. Die beiden Pakete auf verschiedene Gruppen verteilen. Referenzen: EUG 18E124 v2- §4.11.4.2; SUBSET-040 v4.0.0 §6.2.1.3.1."@de ;
+        sh:message "EUG124-LVL-01 : ce groupe de balises en version de système 1 (era:etcsMVersion {?version}) porte à la fois le paquet 41 (ordre de transition de niveau) et le paquet 46 (ordre conditionnel de transition de niveau). C'est interdit : un bord en version de système 1 peut laisser le paquet 46 annuler le paquet 41. Placez les deux paquets dans des groupes différents. Références : EUG 18E124 v2- §4.11.4.2 ; SUBSET-040 v4.0.0 §6.2.1.3.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?version
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                BIND ( STRAFTER(STR(?mv), "etcs-m-versions/") AS ?code )
+                BIND ( CONCAT(SUBSTR(?code, 1, 1), ".", SUBSTR(?code, 2, 1)) AS ?version )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+            }
+        """ ;
+    ] ;
+    .
+
+rules:EUG124-LVL-01-b
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-LVL-01 (b) Packets 41 and 46 not in one message (other System Versions)"@en ;
+    era:additionalInfo "Applies to every group that is not System Version 1, including groups with version \"previous\" (etcs-m-versions/00)."@en ;
+    era:additionalInfo "Gilt für jede Gruppe, die nicht Systemversion 1 hat, auch für Gruppen mit der Version \"vorherige\" (etcs-m-versions/00)."@de ;
+    era:additionalInfo "S'applique à tout groupe qui n'est pas en version de système 1, y compris les groupes de version « précédente » (etcs-m-versions/00)."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-LVL-01: this balise group carries both packet 41 (level transition order) and packet 46 (conditional level transition order). An on-board of Baseline 3 rejects packet 46 when a level transition order is in the same message, so the packet 46 is useless. Put the two packets in different groups. Reference: EUG 18E124 v2- §4.11.4.2."@en ;
+        sh:message "EUG124-LVL-01: diese Balisengruppe enthält sowohl Paket 41 (Levelübergangsauftrag) als auch Paket 46 (bedingter Levelübergangsauftrag). Ein Fahrzeuggerät der Baseline 3 verwirft Paket 46, wenn in derselben Nachricht ein Levelübergangsauftrag steht; Paket 46 ist daher nutzlos. Die beiden Pakete auf verschiedene Gruppen verteilen. Referenz: EUG 18E124 v2- §4.11.4.2."@de ;
+        sh:message "EUG124-LVL-01 : ce groupe de balises porte à la fois le paquet 41 (ordre de transition de niveau) et le paquet 46 (ordre conditionnel de transition de niveau). Un bord de Baseline 3 rejette le paquet 46 quand un ordre de transition de niveau figure dans le même message ; le paquet 46 est donc inutile. Placez les deux paquets dans des groupes différents. Référence : EUG 18E124 v2- §4.11.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+                FILTER NOT EXISTS {
+                    $this era:etcsMVersion ?mv .
+                    FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-LVL-03  Packet 90 not with an immediate order to L2
+#
+################################################################################
+
+rules:EUG124-LVL-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-LVL-03 Packet 90 not with an immediate order to L2"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-LVL-03: this balise group carries packet 90 together with a packet 41 that orders level 2 immediately (era:d_leveltr = {?value} m). Packet 90 should never be sent with an immediate order to level 2 (CR1312): the train is already in level 2 when the RBC receives the request. Send packet 90 in a group in rear of the border. Reference: EUG 18E124 v2- §4.19.4.2."@en ;
+        sh:message "EUG124-LVL-03: diese Balisengruppe enthält Paket 90 zusammen mit einem Paket 41, das Level 2 sofort anordnet (era:d_leveltr = {?value} m). Paket 90 sollte nie mit einem sofortigen Auftrag nach Level 2 gesendet werden (CR1312): der Zug ist bereits in Level 2, wenn das RBC die Anforderung erhält. Paket 90 in einer Gruppe vor der Grenze senden. Referenz: EUG 18E124 v2- §4.19.4.2."@de ;
+        sh:message "EUG124-LVL-03 : ce groupe de balises porte le paquet 90 avec un paquet 41 qui ordonne le niveau 2 immédiatement (era:d_leveltr = {?value} m). Le paquet 90 ne devrait jamais être envoyé avec un ordre immédiat vers le niveau 2 (CR1312) : le train est déjà en niveau 2 quand le RBC reçoit la demande. Envoyez le paquet 90 dans un groupe en amont de la frontière. Référence : EUG 18E124 v2- §4.19.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_90 ?p90 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                ?p41 era:m_leveltr lvl:30 ;
+                     era:d_leveltr ?value .
+                FILTER ( ?value <= 1.0 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-LVL-04  Packet 45 not with packet 131
+#
+################################################################################
+
+rules:EUG124-LVL-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-LVL-04 Packet 45 not with packet 131"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-LVL-04: this balise group carries both packet 45 (radio network registration) and packet 131 (RBC transition order). They should never be sent together (CR1312): where radio networks overlap, the on-board may register to one network and then fail to reach the accepting RBC. Put the two packets in different groups. Reference: EUG 18E124 v2- §4.10.4.2."@en ;
+        sh:message "EUG124-LVL-04: diese Balisengruppe enthält sowohl Paket 45 (Funknetzanmeldung) als auch Paket 131 (RBC-Übergabeauftrag). Beide sollten nie zusammen gesendet werden (CR1312): wo sich Funknetze überlappen, meldet sich das Fahrzeuggerät unter Umständen in einem Netz an und erreicht dann das übernehmende RBC nicht. Die beiden Pakete auf verschiedene Gruppen verteilen. Referenz: EUG 18E124 v2- §4.10.4.2."@de ;
+        sh:message "EUG124-LVL-04 : ce groupe de balises porte à la fois le paquet 45 (enregistrement au réseau radio) et le paquet 131 (ordre de transition de RBC). Ils ne devraient jamais être envoyés ensemble (CR1312) : là où des réseaux radio se recouvrent, le bord peut s'enregistrer à un réseau puis ne pas joindre le RBC acceptant. Placez les deux paquets dans des groupes différents. Référence : EUG 18E124 v2- §4.10.4.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?p45 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_131 ?p131 .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-TSR-01  Same TSR identity not set and revoked in one message
+#
+#  Applies to every message holder: a balise group or an engineered radio
+#  message (SS040-DEF-17).
+#
+################################################################################
+
+rules:EUG124-TSR-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "EUG124-TSR-01 Same TSR identity not set and revoked in one message"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TSR-01: this message carries a packet 65 (temporary speed restriction) and a packet 66 (TSR revocation) with the same TSR identity era:nid_tsr {?value}. It is forbidden to set and revoke the same TSR in one message: the result on board depends on the processing order (CR1306). Use different identities, or send the revocation in another message. References: EUG 18E124 v2- §4.12.4.3, §4.13.4.4; SUBSET-040 v4.0.0 §4.2.4.9."@en ;
+        sh:message "EUG124-TSR-01: diese Nachricht enthält ein Paket 65 (vorübergehende Geschwindigkeitsbeschränkung) und ein Paket 66 (Aufhebung) mit derselben TSR-Kennung era:nid_tsr {?value}. Es ist verboten, dieselbe TSR in einer Nachricht zu setzen und aufzuheben: das Ergebnis an Bord hängt von der Verarbeitungsreihenfolge ab (CR1306). Verschiedene Kennungen verwenden oder die Aufhebung in einer anderen Nachricht senden. Referenzen: EUG 18E124 v2- §4.12.4.3, §4.13.4.4; SUBSET-040 v4.0.0 §4.2.4.9."@de ;
+        sh:message "EUG124-TSR-01 : ce message porte un paquet 65 (limitation temporaire de vitesse) et un paquet 66 (révocation de LTV) avec la même identité de LTV era:nid_tsr {?value}. Il est interdit d'activer et de révoquer la même LTV dans un même message : le résultat à bord dépend de l'ordre de traitement (CR1306). Utilisez des identités différentes ou envoyez la révocation dans un autre message. Références : EUG 18E124 v2- §4.12.4.3, §4.13.4.4 ; SUBSET-040 v4.0.0 §4.2.4.9."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_65/era:nid_tsr ?value .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_66/era:nid_tsr ?revoked .
+                FILTER ( ?revoked = ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-TSR-02  Every balise revocation has a balise TSR
+#
+#  For every packet 66 in a balise group: era:nid_tsr != 255, and some balise
+#  in the data carries a packet 65 with the same era:nid_tsr.
+#
+################################################################################
+
+rules:EUG124-TSR-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-TSR-02 Every balise revocation has a balise TSR"@en ;
+    era:additionalInfo "The matching balise TSR (packet 65 with the same era:nid_tsr) may be in any balise group of the data set."@en ;
+    era:additionalInfo "Die passende Balisen-TSR (Paket 65 mit derselben era:nid_tsr) darf in jeder Balisengruppe des Datensatzes stehen."@de ;
+    era:additionalInfo "La LTV par balise correspondante (paquet 65 avec le même era:nid_tsr) peut se trouver dans n'importe quel groupe de balises du jeu de données."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TSR-02: packet 66 of this balise group revokes TSR identity 255, which marks a TSR that cannot be revoked. The revocation has no effect. Remove the packet 66, or correct the identity. References: EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@en ;
+        sh:message "EUG124-TSR-02: Paket 66 dieser Balisengruppe hebt die TSR-Kennung 255 auf, die eine nicht aufhebbare TSR kennzeichnet. Die Aufhebung bleibt wirkungslos. Paket 66 entfernen oder die Kennung korrigieren. Referenzen: EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@de ;
+        sh:message "EUG124-TSR-02 : le paquet 66 de ce groupe de balises révoque l'identité de LTV 255, qui désigne une LTV non révocable. La révocation reste sans effet. Retirez le paquet 66 ou corrigez l'identité. Références : EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_66/era:nid_tsr ?value .
+                FILTER ( ?value = 255 )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TSR-02: packet 66 of this balise group revokes TSR identity era:nid_tsr {?value}, but no balise in the data sets a TSR with that identity (packet 65). A balise revocation cannot revoke a TSR given by the RBC. Check the identity, or let the RBC revoke its own TSR. References: EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@en ;
+        sh:message "EUG124-TSR-02: Paket 66 dieser Balisengruppe hebt die TSR-Kennung era:nid_tsr {?value} auf, aber keine Balise in den Daten setzt eine TSR mit dieser Kennung (Paket 65). Eine Aufhebung per Balise kann keine vom RBC gegebene TSR aufheben. Die Kennung prüfen oder das RBC seine eigene TSR aufheben lassen. Referenzen: EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@de ;
+        sh:message "EUG124-TSR-02 : le paquet 66 de ce groupe de balises révoque l'identité de LTV era:nid_tsr {?value}, mais aucune balise des données n'active de LTV avec cette identité (paquet 65). Une révocation par balise ne peut pas révoquer une LTV donnée par le RBC. Vérifiez l'identité ou laissez le RBC révoquer sa propre LTV. Références : EUG 18E124 v2- §4.13.2.1, §4.13.4.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_66/era:nid_tsr ?value .
+                FILTER ( ?value != 255 )
+                FILTER NOT EXISTS {
+                    ?b a era:Balise ;
+                       era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_65/era:nid_tsr ?set .
+                    FILTER ( ?set = ?value )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-TSR-03  Default gradient with a balise TSR
+#
+################################################################################
+
+rules:EUG124-TSR-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-TSR-03 Default gradient with a balise TSR"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TSR-03: this balise group carries packet 65 (temporary speed restriction) without packet 141 (default gradient for TSR). Without a known gradient the on-board supervises the TSR with a gradient of 0, which may not be safe. Packet 141 should be included with the TSR. References: EUG 18E124 v2- §4.25.4.1, §4.25.4.2, §5.2.4.2.3."@en ;
+        sh:message "EUG124-TSR-03: diese Balisengruppe enthält Paket 65 (vorübergehende Geschwindigkeitsbeschränkung) ohne Paket 141 (Standardneigung für TSR). Ohne bekannte Neigung überwacht das Fahrzeuggerät die TSR mit einer Neigung von 0, was nicht sicher sein muss. Paket 141 sollte mit der TSR gesendet werden. Referenzen: EUG 18E124 v2- §4.25.4.1, §4.25.4.2, §5.2.4.2.3."@de ;
+        sh:message "EUG124-TSR-03 : ce groupe de balises porte le paquet 65 (limitation temporaire de vitesse) sans le paquet 141 (déclivité par défaut pour LTV). Sans déclivité connue, le bord supervise la LTV avec une déclivité nulle, ce qui peut ne pas être sûr. Le paquet 141 devrait être inclus avec la LTV. Références : EUG 18E124 v2- §4.25.4.1, §4.25.4.2, §5.2.4.2.3."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_65 ?p65 .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_141 ?p141 .
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-TXT-01  Text display conditions not driven by a level order in the
+#                 same message
+#
+#  In a message holder that carries packet 73 or 74 together with packet 46,
+#  or with a packet 41 whose d_leveltr <= delta_pos:
+#    - m_leveltextdisplay and m_leveltextdisplay_e name no level listed in
+#      that packet 41 or 46 (top level and further levels);
+#    - m_modetextdisplay and m_modetextdisplay_e are notLimitedByMode.
+#  The mode condition also applies where packet 80 has a mode profile item
+#  at the current location (d_mamode = 0).
+#
+################################################################################
+
+rules:EUG124-TXT-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "EUG124-TXT-01 Text display conditions not driven by a level order in the same message"@en ;
+    era:additionalInfo "Applies to a message holder (balise group or engineered radio message) that carries packet 73 or 74 together with packet 46, or with a packet 41 whose era:d_leveltr <= 1 m. The level conditions of the text must name no level listed in that packet 41 or 46 (top level and further levels), and its mode conditions must be notLimitedByMode. The mode condition also applies where packet 80 has a mode profile item with d_mamode = 0."@en ;
+    era:additionalInfo "Gilt für einen Nachrichtenträger (Balisengruppe oder projektierte Funknachricht), der Paket 73 oder 74 zusammen mit Paket 46 oder mit einem Paket 41 mit era:d_leveltr <= 1 m enthält. Die Levelbedingungen des Textes dürfen keinen Level nennen, der in diesem Paket 41 oder 46 aufgeführt ist (oberster und weitere Level), und seine Betriebsartenbedingungen müssen notLimitedByMode sein. Die Betriebsartenbedingung gilt auch, wenn Paket 80 einen Eintrag mit d_mamode = 0 hat."@de ;
+    era:additionalInfo "S'applique à un porteur de message (groupe de balises ou message radio paramétré) qui porte le paquet 73 ou 74 avec le paquet 46, ou avec un paquet 41 dont era:d_leveltr <= 1 m. Les conditions de niveau du texte ne doivent citer aucun niveau listé dans ce paquet 41 ou 46 (premier niveau et niveaux suivants), et ses conditions de mode doivent être notLimitedByMode. La condition de mode s'applique aussi lorsque le paquet 80 a un élément avec d_mamode = 0."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TXT-01: a text message (packet 73 or 74) in this message is displayed or ended on reaching level {?level}, and the same message carries a level order (packet 46, or a packet 41 with immediate transition) that lists that level. It is forbidden to make text display depend on a level that a level order in the same message changes: the result depends on the processing order on board (CR1312, CR1334). Set the level condition to notLimited, or send the text in another message. References: EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (packets 72 and 76 in 18E124); SUBSET-040 v4.0.0 §4.2.4.14.2."@en ;
+        sh:message "EUG124-TXT-01: eine Textnachricht (Paket 73 oder 74) in dieser Nachricht wird beim Erreichen von Level {?level} angezeigt oder beendet, und dieselbe Nachricht enthält einen Levelauftrag (Paket 46 oder ein Paket 41 mit sofortigem Übergang), der diesen Level nennt. Es ist verboten, die Textanzeige von einem Level abhängig zu machen, den ein Levelauftrag in derselben Nachricht ändert: das Ergebnis hängt von der Verarbeitungsreihenfolge an Bord ab (CR1312, CR1334). Die Levelbedingung auf notLimited setzen oder den Text in einer anderen Nachricht senden. Referenzen: EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (Pakete 72 und 76 in 18E124); SUBSET-040 v4.0.0 §4.2.4.14.2."@de ;
+        sh:message "EUG124-TXT-01 : un message texte (paquet 73 ou 74) de ce message est affiché ou terminé à l'atteinte du niveau {?level}, et le même message porte un ordre de niveau (paquet 46, ou paquet 41 à transition immédiate) qui cite ce niveau. Il est interdit de faire dépendre l'affichage d'un texte d'un niveau qu'un ordre de niveau du même message modifie : le résultat dépend de l'ordre de traitement à bord (CR1312, CR1334). Réglez la condition de niveau sur notLimited, ou envoyez le texte dans un autre message. Références : EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (paquets 72 et 76 dans l'18E124) ; SUBSET-040 v4.0.0 §4.2.4.14.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?level
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/(era:trackToTrainPacket_73|era:trackToTrainPacket_74)/era:textMessageConfig ?tc .
+                ?tc era:m_leveltextdisplay|era:m_leveltextdisplay_e ?value .
+                {
+                    $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                    ?p41 era:d_leveltr ?d .
+                    FILTER ( ?d <= 1.0 )
+                    ?p41 era:m_leveltr|era:levelTransitionWithAck/era:m_leveltr ?lv .
+                }
+                UNION
+                {
+                    $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+                    ?p46 era:m_leveltr|era:levelTransitions/era:m_leveltr ?lv .
+                }
+                FILTER (   ( ?value = dol:level0   && ?lv = lvl:50 )
+                        || ( ?value = dol:levelNTC && ?lv = lvl:60 )
+                        || ( ?value = dol:level1   && ?lv = lvl:20 )
+                        || ( ?value = dol:level2   && ?lv = lvl:30 )
+                        || ( ?value = dol:level3   && ?lv = lvl:80 ) )
+                BIND ( STRAFTER(STR(?value), "display-operating-level/") AS ?level )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-TXT-01: a text message (packet 73 or 74) in this message is displayed or ended depending on the mode {?mode}, and the same message carries a level order (packet 46, or a packet 41 with immediate transition) or a mode profile starting at the current location (packet 80 with d_mamode = 0). The mode that results cannot be known in advance, so the text display must not depend on it (CR1312, CR1334). Set the mode conditions to notLimitedByMode, or send the text in another message. References: EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (packets 72 and 76 in 18E124); SUBSET-040 v4.0.0 §4.2.4.14.2."@en ;
+        sh:message "EUG124-TXT-01: eine Textnachricht (Paket 73 oder 74) in dieser Nachricht wird abhängig von der Betriebsart {?mode} angezeigt oder beendet, und dieselbe Nachricht enthält einen Levelauftrag (Paket 46 oder ein Paket 41 mit sofortigem Übergang) oder ein Betriebsartenprofil, das am aktuellen Ort beginnt (Paket 80 mit d_mamode = 0). Die resultierende Betriebsart ist vorab nicht bekannt, daher darf die Textanzeige nicht von ihr abhängen (CR1312, CR1334). Die Betriebsartbedingungen auf notLimitedByMode setzen oder den Text in einer anderen Nachricht senden. Referenzen: EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (Pakete 72 und 76 in 18E124); SUBSET-040 v4.0.0 §4.2.4.14.2."@de ;
+        sh:message "EUG124-TXT-01 : un message texte (paquet 73 ou 74) de ce message est affiché ou terminé selon le mode {?mode}, et le même message porte un ordre de niveau (paquet 46, ou paquet 41 à transition immédiate) ou un profil de mode commençant à l'emplacement actuel (paquet 80 avec d_mamode = 0). Le mode qui en résulte ne peut pas être connu à l'avance ; l'affichage du texte ne doit donc pas en dépendre (CR1312, CR1334). Réglez les conditions de mode sur notLimitedByMode, ou envoyez le texte dans un autre message. Références : EUG 18E124 v2- §4.15.4.2, §4.16.4.2 (paquets 72 et 76 dans l'18E124) ; SUBSET-040 v4.0.0 §4.2.4.14.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?mode
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/(era:trackToTrainPacket_73|era:trackToTrainPacket_74)/era:textMessageConfig ?tc .
+                ?tc era:m_modetextdisplay|era:m_modetextdisplay_e ?value .
+                FILTER ( ?value != dom:notLimitedByMode )
+                FILTER EXISTS {
+                    {
+                        $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_41/era:d_leveltr ?d .
+                        FILTER ( ?d <= 1.0 )
+                    }
+                    UNION
+                    {
+                        $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+                    }
+                    UNION
+                    {
+                        $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_80/era:modeProfiles/era:d_mamode ?dm .
+                        FILTER ( ?dm = 0 )
+                    }
+                }
+                BIND ( STRAFTER(STR(?value), "display-operating-mode/") AS ?mode )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SH-01  Packet 135 group outside the shunting area
+#
+################################################################################
+
+rules:EUG124-SH-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SH-01 Packet 135 group outside the shunting area"@en ;
+    era:additionalInfo "The shunting area is the set of LinearElements named by era:shuntingTracks of any era:TrackUsageArea. The group is reported when any of its balises lies on such a track."@en ;
+    era:additionalInfo "Der Rangierbereich ist die Menge der LinearElements, die era:shuntingTracks einer beliebigen era:TrackUsageArea nennt. Die Gruppe wird gemeldet, sobald eine ihrer Balisen auf einem solchen Gleis liegt."@de ;
+    era:additionalInfo "La zone de manœuvre est l'ensemble des LinearElements cités par era:shuntingTracks d'une era:TrackUsageArea quelconque. Le groupe est signalé dès qu'une de ses balises se trouve sur une telle voie."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SH-01: this balise group carries packet 135 (Stop Shunting on desk opening) but lies on {?value}, a shunting track of a TrackUsageArea. The train shall pass the group before it enters the shunting area, so the group belongs on the track leading to it. Move the group out of the shunting area. Reference: EUG 18E124 v2- §4.23.4.1."@en ;
+        sh:message "EUG124-SH-01: diese Balisengruppe enthält Paket 135 (Stop Shunting on desk opening), liegt aber auf {?value}, einem Rangiergleis einer TrackUsageArea. Der Zug muss die Gruppe passieren, bevor er den Rangierbereich erreicht; die Gruppe gehört daher auf das zuführende Gleis. Die Gruppe aus dem Rangierbereich verlegen. Referenz: EUG 18E124 v2- §4.23.4.1."@de ;
+        sh:message "EUG124-SH-01 : ce groupe de balises porte le paquet 135 (arrêt de la manœuvre à l'ouverture du pupitre) mais se trouve sur {?value}, une voie de manœuvre d'une TrackUsageArea. Le train doit franchir le groupe avant d'entrer dans la zone de manœuvre ; le groupe doit donc se trouver sur la voie qui y mène. Déplacez le groupe hors de la zone de manœuvre. Référence : EUG 18E124 v2- §4.23.4.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_135 ?p135 .
+                $this era:balises/rdf:rest*/rdf:first/era:topologicalCoordinate/era:onLinearElement ?value .
+                ?tua era:shuntingTracks ?value .
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SH-02  Stop marker without a Stop if in SR group
+#
+################################################################################
+
+rules:EUG124-SH-02
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSMarker ;
+    rdfs:label "EUG124-SH-02 Stop marker without a Stop if in SR group"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SH-02: this stop marker (era:markerFunctionStop = true) is referenced by no balise group carrying packet 137 (Stop if in Staff Responsible). A Stop if in SR group can be placed, for instance, at each stop marker board, so that a train in SR mode is tripped there. Check whether one is wanted. Reference: EUG 18E124 v2- §4.24.3.1."@en ;
+        sh:message "EUG124-SH-02: dieser Haltmarker (era:markerFunctionStop = true) wird von keiner Balisengruppe mit Paket 137 (Stop if in Staff Responsible) referenziert. Eine Stop-if-in-SR-Gruppe kann zum Beispiel an jeder Halttafel angeordnet werden, damit ein Zug in der Betriebsart SR dort zwangsgebremst wird. Prüfen, ob eine solche gewünscht ist. Referenz: EUG 18E124 v2- §4.24.3.1."@de ;
+        sh:message "EUG124-SH-02 : ce repère d'arrêt (era:markerFunctionStop = true) n'est référencé par aucun groupe de balises portant le paquet 137 (arrêt si en marche à vue sous responsabilité du conducteur). Un groupe Stop if in SR peut être placé, par exemple, à chaque tableau d'arrêt, afin qu'un train en mode SR y soit arrêté. Vérifiez si un tel groupe est souhaité. Référence : EUG 18E124 v2- §4.24.3.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:markerFunctionStop ?stop .
+                FILTER ( ?stop = true )
+                FILTER NOT EXISTS {
+                    ?bg era:etcsMarker $this ;
+                        era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_137 ?p137 .
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SH-04  Packet 145 not with a critical packet
+#
+#  Two packets are valid in overlapping directions when their q_dir values
+#  are equal, either is "both", or either has no q_dir.
+#
+################################################################################
+
+rules:EUG124-SH-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG124-SH-04 Packet 145 not with a critical packet"@en ;
+    era:additionalInfo "Two packets are valid in overlapping directions when their q_dir values are equal, either is \"both\", or either has no q_dir."@en ;
+    era:additionalInfo "Zwei Pakete gelten in überlappenden Richtungen, wenn ihre q_dir-Werte gleich sind, einer \"both\" ist oder einer kein q_dir hat."@de ;
+    era:additionalInfo "Deux paquets sont valables dans des sens qui se recouvrent lorsque leurs valeurs q_dir sont égales, que l'une vaut « both » ou que l'un n'a pas de q_dir."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-SH-04: this balise group carries packet 145 (inhibition of balise group message consistency reaction) together with packet {?value}, valid in an overlapping direction. Packet 145 lets the on-board accept an incomplete message, so it is forbidden in a group whose data could lead to the core hazard if lost, such as a level transition order (packet 41) or Stop if in Staff Responsible (packet 137). Remove packet 145, or move the critical packet to another group. References: EUG 18E124 v2- §4.26.3.1, §4.26.4.1, §4.1.5.2; SUBSET-040 v4.0.0 §4.2.4.1."@en ;
+        sh:message "EUG124-SH-04: diese Balisengruppe enthält Paket 145 (Unterdrückung der Reaktion auf inkonsistente Balisengruppennachrichten) zusammen mit Paket {?value}, gültig in einer überlappenden Richtung. Paket 145 lässt das Fahrzeuggerät eine unvollständige Nachricht annehmen; es ist daher in einer Gruppe verboten, deren Daten bei Verlust zur Kerngefährdung führen können, etwa ein Levelübergangsauftrag (Paket 41) oder Stop if in Staff Responsible (Paket 137). Paket 145 entfernen oder das kritische Paket in eine andere Gruppe verlegen. Referenzen: EUG 18E124 v2- §4.26.3.1, §4.26.4.1, §4.1.5.2; SUBSET-040 v4.0.0 §4.2.4.1."@de ;
+        sh:message "EUG124-SH-04 : ce groupe de balises porte le paquet 145 (inhibition de la réaction à l'incohérence des messages de groupe de balises) avec le paquet {?value}, valable dans un sens qui se recouvre. Le paquet 145 fait accepter au bord un message incomplet ; il est donc interdit dans un groupe dont les données pourraient, si elles étaient perdues, mener au danger principal, comme un ordre de transition de niveau (paquet 41) ou un arrêt si en SR (paquet 137). Retirez le paquet 145, ou placez le paquet critique dans un autre groupe. Références : EUG 18E124 v2- §4.26.3.1, §4.26.4.1, §4.1.5.2 ; SUBSET-040 v4.0.0 §4.2.4.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w145 .
+                ?w145 era:trackToTrainPacket/era:trackToTrainPacket_145 ?p145 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?wc .
+                ?wc era:trackToTrainPacket/(era:trackToTrainPacket_41|era:trackToTrainPacket_137) ?pc ;
+                    era:packetId ?value .
+                OPTIONAL { ?w145 era:q_dir ?d1 }
+                OPTIONAL { ?wc   era:q_dir ?d2 }
+                FILTER ( !BOUND(?d1) || !BOUND(?d2) || ?d1 = ?d2 || ?d1 = qdir:both || ?d2 = qdir:both )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-SH-05  Packet 145 valid in both directions
+#
+################################################################################
+
+rules:EUG124-SH-05
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-SH-05 Packet 145 valid in both directions"@en ;
+    sh:property rules:EUG124-SH-05-Packets ;
+    .
+
+rules:EUG124-SH-05-Packets
+    a sh:PropertyShape ;
+    rdfs:label "EUG124-SH-05 packets of the balise telegram"@en ;
+    sh:path era:etcsPackets ;
+    sh:or (
+        [ sh:not [ sh:path ( era:trackToTrainPacket era:trackToTrainPacket_145 ) ; sh:minCount 1 ] ]
+        [ sh:path era:q_dir ; sh:hasValue qdir:both ]
+    ) ;
+    sh:severity sh:Warning ;
+    sh:message "EUG124-SH-05: packet 145 (inhibition of balise group message consistency reaction) in this balise is not valid in both directions (era:q_dir is not both). Packet 145 should have Q_DIR = 2, so that it acts for trains in either direction. Set era:q_dir to both. References: EUG 18E124 v2- §4.26.4.3, §4.26.4.4."@en ;
+    sh:message "EUG124-SH-05: Paket 145 (Unterdrückung der Reaktion auf inkonsistente Balisengruppennachrichten) in dieser Balise gilt nicht in beiden Richtungen (era:q_dir ist nicht both). Paket 145 sollte Q_DIR = 2 haben, damit es für Züge in beiden Richtungen wirkt. era:q_dir auf both setzen. Referenzen: EUG 18E124 v2- §4.26.4.3, §4.26.4.4."@de ;
+    sh:message "EUG124-SH-05 : le paquet 145 (inhibition de la réaction à l'incohérence des messages de groupe de balises) de cette balise n'est pas valable dans les deux sens (era:q_dir n'est pas both). Le paquet 145 devrait avoir Q_DIR = 2, afin d'agir pour les trains dans les deux sens. Réglez era:q_dir sur both. Références : EUG 18E124 v2- §4.26.4.3, §4.26.4.4."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG124-GEN-01  Small Q_LOCACC for groups at an EOA
+#
+#  Every packet 5 linking entry (era:links) that points to a marker group has
+#  era:q_locacc <= 2 m. The target group is (nid_c, nid_bg) of the entry; when
+#  nid_c is absent, the country of the linking balise group is used. Packet 5
+#  is searched in balise groups and engineered radio messages.
+#
+################################################################################
+
+rules:EUG124-GEN-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "EUG124-GEN-01 Small Q_LOCACC for groups at an EOA"@en ;
+    era:additionalInfo "The target group of a linking entry is (era:nid_c, era:nid_bg) of the entry; when nid_c is absent, the country of the linking balise group is used. Packet 5 is searched in balise groups and in engineered radio messages. A marker group is a balise group with era:etcsMarker (EUG124-DEF-16)."@en ;
+    era:additionalInfo "Die Zielgruppe eines Verlinkungseintrags ist (era:nid_c, era:nid_bg) des Eintrags; fehlt nid_c, gilt das Land der verlinkenden Balisengruppe. Paket 5 wird in Balisengruppen und projektierten Funknachrichten gesucht. Eine Markergruppe ist eine Balisengruppe mit era:etcsMarker (EUG124-DEF-16)."@de ;
+    era:additionalInfo "Le groupe cible d'une entrée de chaînage est (era:nid_c, era:nid_bg) de l'entrée ; en l'absence de nid_c, le pays du groupe de balises qui chaîne est utilisé. Le paquet 5 est recherché dans les groupes de balises et les messages radio paramétrés. Un groupe de marqueur est un groupe de balises avec era:etcsMarker (EUG124-DEF-16)."@fr ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-01: packet 5 (linking) in this message links to balise group {?value}, which stands at a marker board (end of authority), with a location accuracy era:q_locacc of {?accuracy} m. The lowest possible Q_LOCACC is asked for groups at an EOA, so that the train can stop close to the marker; 2 m is named as feasible. Check whether a smaller value is possible. References: EUG 18E124 v2- §3.3.1.1, §3.3.1.1.1."@en ;
+        sh:message "EUG124-GEN-01: Paket 5 (Verlinkung) in dieser Nachricht verlinkt die Balisengruppe {?value}, die an einer ETCS-Halttafel (Ende der Fahrerlaubnis) steht, mit einer Ortungsgenauigkeit era:q_locacc von {?accuracy} m. Für Gruppen an einem EOA wird der kleinstmögliche Q_LOCACC verlangt, damit der Zug nahe der Tafel halten kann; 2 m werden als machbar genannt. Prüfen, ob ein kleinerer Wert möglich ist. Referenzen: EUG 18E124 v2- §3.3.1.1, §3.3.1.1.1."@de ;
+        sh:message "EUG124-GEN-01 : le paquet 5 (chaînage) de ce message chaîne le groupe de balises {?value}, situé à un repère (fin d'autorisation), avec une précision de localisation era:q_locacc de {?accuracy} m. La plus petite valeur possible de Q_LOCACC est demandée pour les groupes situés à un EOA, afin que le train puisse s'arrêter près du repère ; 2 m sont cités comme réalisables. Vérifiez si une valeur plus faible est possible. Références : EUG 18E124 v2- §3.3.1.1, §3.3.1.1.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?accuracy
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_5/era:links ?link .
+                ?link era:nid_bg ?nbg ;
+                      era:q_locacc ?accuracy .
+                FILTER ( ?accuracy > 2 )
+                OPTIONAL { ?link era:nid_c ?linkCountry }
+                OPTIONAL { $this era:nid_c ?ownCountry }
+                BIND ( COALESCE(?linkCountry, ?ownCountry) AS ?country )
+                ?value a era:BaliseGroup ;
+                       era:nid_bg ?tbg ;
+                       era:nid_c ?tc ;
+                       era:etcsMarker ?marker .
+                FILTER ( ?tbg = ?nbg && ?tc = ?country )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-GEN-02  Marker board with no group
+#
+################################################################################
+
+rules:EUG124-GEN-02
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSMarker ;
+    rdfs:label "EUG124-GEN-02 Marker board with no group"@en ;
+    sh:property rules:EUG124-GEN-02-Group ;
+    .
+
+rules:EUG124-GEN-02-Group
+    a sh:PropertyShape ;
+    rdfs:label "EUG124-GEN-02 balise groups referencing the marker"@en ;
+    sh:path [ sh:inversePath era:etcsMarker ] ;
+    sh:qualifiedValueShape [ sh:class era:BaliseGroup ] ;
+    sh:qualifiedMinCount 1 ;
+    sh:severity sh:Info ;
+    sh:message "EUG124-GEN-02: no balise group refers to this ETCS marker board (era:etcsMarker). It is recommended to engineer relocation balise groups in rear of marker boards, so that the train can relocate itself before the end of authority and stop close to the board. Check whether a group is needed; how close it must be depends on odometry and release speed. References: EUG 18E124 v2- §3.2.1.1, §3.2.1.2."@en ;
+    sh:message "EUG124-GEN-02: keine Balisengruppe verweist auf diese ETCS-Halttafel (era:etcsMarker). Es wird empfohlen, vor Halttafeln Balisengruppen zur Ortskorrektur vorzusehen, damit der Zug seine Position vor dem Ende der Fahrerlaubnis korrigieren und nahe der Tafel halten kann. Prüfen, ob eine Gruppe benötigt wird; wie nah sie liegen muss, hängt von der Odometrie und der Freigabegeschwindigkeit ab. Referenzen: EUG 18E124 v2- §3.2.1.1, §3.2.1.2."@de ;
+    sh:message "EUG124-GEN-02 : aucun groupe de balises ne référence ce repère ETCS (era:etcsMarker). Il est recommandé de prévoir des groupes de balises de recalage en amont des repères, afin que le train puisse recaler sa position avant la fin d'autorisation et s'arrêter près du repère. Vérifiez si un groupe est nécessaire ; la distance requise dépend de l'odométrie et de la vitesse de libération. Références : EUG 18E124 v2- §3.2.1.1, §3.2.1.2."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG124-GEN-03  Default telegram only in switchable balises
+#
+################################################################################
+
+rules:EUG124-GEN-03
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-GEN-03 Default telegram only in switchable balises"@en ;
+    sh:severity sh:Warning ;
+    sh:or (
+        [ sh:path era:fixed ; sh:hasValue false ]
+        [ sh:path ( era:etcsPackets era:trackToTrainPacket era:trackToTrainPacket_254 ) ; sh:maxCount 0 ]
+    ) ;
+    sh:message "EUG124-GEN-03: this fixed balise (era:fixed = true) carries packet 254 (default balise information). Packet 254 reports a trackside fault, such as an LEU failure, which a fixed balise cannot have. Remove packet 254, or check whether the balise is meant to be switchable. References: EUG 18E124 v2- §4.28.2.1, §4.28.3.1."@en ;
+    sh:message "EUG124-GEN-03: diese feste Balise (era:fixed = true) enthält Paket 254 (Default-Balisentelegramm). Paket 254 meldet eine Störung der Streckenausrüstung, etwa einen LEU-Ausfall, die bei einer festen Balise nicht auftreten kann. Paket 254 entfernen oder prüfen, ob die Balise schaltbar sein soll. Referenzen: EUG 18E124 v2- §4.28.2.1, §4.28.3.1."@de ;
+    sh:message "EUG124-GEN-03 : cette balise fixe (era:fixed = true) porte le paquet 254 (information de balise par défaut). Le paquet 254 signale un défaut de la voie, comme une panne de LEU, qu'une balise fixe ne peut pas avoir. Retirez le paquet 254 ou vérifiez si la balise doit être commutable. Références : EUG 18E124 v2- §4.28.2.1, §4.28.3.1."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG124-GEN-04  Duplicated balises carry the same information
+#
+#  A balise with era:m_dup = duplicateNextBalise (duplicatePreviousBalise) has
+#  a partner in its group at n_pig + 1 (n_pig - 1). Both carry the same set of
+#  packets, compared by (era:packetId, era:q_dir); packet 254 in either is
+#  allowed.
+#
+################################################################################
+
+rules:EUG124-GEN-04
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "EUG124-GEN-04 Duplicated balises carry the same information"@en ;
+    era:additionalInfo "The partner of a balise with era:m_dup = duplicateNextBalise (duplicatePreviousBalise) is the balise of the same group with era:n_pig + 1 (era:n_pig - 1). The packet sets are compared by (era:packetId, era:q_dir); packet 254 in either balise is allowed."@en ;
+    era:additionalInfo "Der Partner einer Balise mit era:m_dup = duplicateNextBalise (duplicatePreviousBalise) ist die Balise derselben Gruppe mit era:n_pig + 1 (era:n_pig - 1). Die Paketmengen werden über (era:packetId, era:q_dir) verglichen; Paket 254 in einer der Balisen ist erlaubt."@de ;
+    era:additionalInfo "Le partenaire d'une balise avec era:m_dup = duplicateNextBalise (duplicatePreviousBalise) est la balise du même groupe de era:n_pig + 1 (era:n_pig - 1). Les ensembles de paquets sont comparés par (era:packetId, era:q_dir) ; le paquet 254 dans l'une des balises est admis."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-04: this balise declares that it duplicates the {?side} balise (era:m_dup), but its group has no balise at n_pig {?value}. Correct era:m_dup or the n_pig numbering. References: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 chapter 7 (M_DUP)."@en ;
+        sh:message "EUG124-GEN-04: diese Balise gibt an, die {?side} Balise zu duplizieren (era:m_dup), ihre Gruppe hat aber keine Balise mit n_pig {?value}. era:m_dup oder die n_pig-Nummerierung korrigieren. Referenzen: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 Kapitel 7 (M_DUP)."@de ;
+        sh:message "EUG124-GEN-04 : cette balise déclare dupliquer la balise {?side} (era:m_dup), mais son groupe n'a pas de balise de n_pig {?value}. Corrigez era:m_dup ou la numérotation n_pig. Références : EUG 18E124 v2- §4.28.4.1 ; SUBSET-026 v4.0.0 chapitre 7 (M_DUP)."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?side
+            WHERE {
+                ?bg era:balises/rdf:rest*/rdf:first $this .
+                $this era:m_dup ?dup ;
+                      era:n_pig ?n .
+                FILTER ( ?dup IN ( mdup:duplicateNextBalise, mdup:duplicatePreviousBalise ) )
+                BIND ( IF(?dup = mdup:duplicateNextBalise, ?n + 1, ?n - 1) AS ?value )
+                BIND ( IF(?dup = mdup:duplicateNextBalise, "next", "previous") AS ?side )
+                FILTER NOT EXISTS {
+                    ?bg era:balises/rdf:rest*/rdf:first ?partner .
+                    ?partner era:n_pig ?pn .
+                    FILTER ( ?pn = ?value && !sameTerm(?partner, $this) )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-04: this balise duplicates balise {?partner} (era:m_dup), but carries packet {?value} that the partner does not carry with the same direction (era:q_dir). Duplicated balises carry the same information, so that the loss of one does not change the message; only packet 254 may differ. Align the packets of the two balises. References: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 chapter 7 (M_DUP)."@en ;
+        sh:message "EUG124-GEN-04: diese Balise dupliziert die Balise {?partner} (era:m_dup), enthält aber Paket {?value}, das die Partnerbalise nicht mit derselben Richtung (era:q_dir) enthält. Duplizierte Balisen tragen dieselbe Information, damit der Verlust einer Balise die Nachricht nicht ändert; nur Paket 254 darf abweichen. Die Pakete der beiden Balisen angleichen. Referenzen: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 Kapitel 7 (M_DUP)."@de ;
+        sh:message "EUG124-GEN-04 : cette balise duplique la balise {?partner} (era:m_dup), mais porte le paquet {?value} que la balise partenaire ne porte pas avec le même sens (era:q_dir). Des balises dupliquées portent la même information, afin que la perte de l'une ne change pas le message ; seul le paquet 254 peut différer. Alignez les paquets des deux balises. Références : EUG 18E124 v2- §4.28.4.1 ; SUBSET-026 v4.0.0 chapitre 7 (M_DUP)."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?partner
+            WHERE {
+                ?bg era:balises/rdf:rest*/rdf:first $this .
+                $this era:m_dup ?dup ;
+                      era:n_pig ?n .
+                FILTER ( ?dup IN ( mdup:duplicateNextBalise, mdup:duplicatePreviousBalise ) )
+                BIND ( IF(?dup = mdup:duplicateNextBalise, ?n + 1, ?n - 1) AS ?pn )
+                ?bg era:balises/rdf:rest*/rdf:first ?partner .
+                ?partner era:n_pig ?partnerN .
+                FILTER ( ?partnerN = ?pn && !sameTerm(?partner, $this) )
+
+                # a packet of this balise that the partner lacks
+                $this era:etcsPackets ?e .
+                ?e era:packetId ?pid .
+                FILTER ( ?pid != 254 )
+                OPTIONAL { ?e era:q_dir ?qd }
+                FILTER NOT EXISTS {
+                    ?partner era:etcsPackets ?e2 .
+                    ?e2 era:packetId ?pid2 .
+                    OPTIONAL { ?e2 era:q_dir ?qd2 }
+                    FILTER ( ?pid2 = ?pid && ( ( !BOUND(?qd) && !BOUND(?qd2) ) || ?qd = ?qd2 ) )
+                }
+                BIND ( CONCAT(STR(?pid), IF(BOUND(?qd), CONCAT(" (q_dir ", STRAFTER(STR(?qd), "q-dir/"), ")"), "")) AS ?value )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-04: this balise duplicates balise {?partner} (era:m_dup), but does not carry packet {?value} that the partner carries. Duplicated balises carry the same information, so that the loss of one does not change the message; only packet 254 may differ. Align the packets of the two balises. References: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 chapter 7 (M_DUP)."@en ;
+        sh:message "EUG124-GEN-04: diese Balise dupliziert die Balise {?partner} (era:m_dup), enthält aber Paket {?value} der Partnerbalise nicht. Duplizierte Balisen tragen dieselbe Information, damit der Verlust einer Balise die Nachricht nicht ändert; nur Paket 254 darf abweichen. Die Pakete der beiden Balisen angleichen. Referenzen: EUG 18E124 v2- §4.28.4.1; SUBSET-026 v4.0.0 Kapitel 7 (M_DUP)."@de ;
+        sh:message "EUG124-GEN-04 : cette balise duplique la balise {?partner} (era:m_dup), mais ne porte pas le paquet {?value} que porte la balise partenaire. Des balises dupliquées portent la même information, afin que la perte de l'une ne change pas le message ; seul le paquet 254 peut différer. Alignez les paquets des deux balises. Références : EUG 18E124 v2- §4.28.4.1 ; SUBSET-026 v4.0.0 chapitre 7 (M_DUP)."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?partner
+            WHERE {
+                ?bg era:balises/rdf:rest*/rdf:first $this .
+                $this era:m_dup ?dup ;
+                      era:n_pig ?n .
+                FILTER ( ?dup IN ( mdup:duplicateNextBalise, mdup:duplicatePreviousBalise ) )
+                BIND ( IF(?dup = mdup:duplicateNextBalise, ?n + 1, ?n - 1) AS ?pn )
+                ?bg era:balises/rdf:rest*/rdf:first ?partner .
+                ?partner era:n_pig ?partnerN .
+                FILTER ( ?partnerN = ?pn && !sameTerm(?partner, $this) )
+
+                # a packet of the partner that this balise lacks
+                ?partner era:etcsPackets ?e .
+                ?e era:packetId ?pid .
+                FILTER ( ?pid != 254 )
+                OPTIONAL { ?e era:q_dir ?qd }
+                FILTER NOT EXISTS {
+                    $this era:etcsPackets ?e2 .
+                    ?e2 era:packetId ?pid2 .
+                    OPTIONAL { ?e2 era:q_dir ?qd2 }
+                    FILTER ( ?pid2 = ?pid && ( ( !BOUND(?qd) && !BOUND(?qd2) ) || ?qd = ?qd2 ) )
+                }
+                BIND ( CONCAT(STR(?pid), IF(BOUND(?qd), CONCAT(" (q_dir ", STRAFTER(STR(?qd), "q-dir/"), ")"), "")) AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG124-GEN-05  Referenced groups exist
+#
+#  Every (nid_c, nid_bg) in a packet 5 linking entry or a packet 79
+#  geographical position entry matches an era:BaliseGroup in the data. When
+#  nid_c is absent, the country of the holding balise group is used; in a
+#  radio message without nid_c, the identity nid_bg alone is matched.
+#
+################################################################################
+
+rules:EUG124-GEN-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "EUG124-GEN-05 Referenced groups exist"@en ;
+    era:additionalInfo "Only the loaded data set is searched: a group held in another data set, for example of a neighbouring infrastructure manager, is reported as missing. When nid_c is absent, the country of the holding balise group is used; in a radio message without nid_c, nid_bg alone is matched."@en ;
+    era:additionalInfo "Nur der geladene Datensatz wird durchsucht: eine Gruppe aus einem anderen Datensatz, etwa eines benachbarten Infrastrukturbetreibers, wird als fehlend gemeldet. Fehlt nid_c, gilt das Land der tragenden Balisengruppe; in einer Funknachricht ohne nid_c wird nur nid_bg abgeglichen."@de ;
+    era:additionalInfo "Seul le jeu de données chargé est parcouru : un groupe contenu dans un autre jeu de données, par exemple celui d'un gestionnaire d'infrastructure voisin, est signalé comme manquant. En l'absence de nid_c, le pays du groupe de balises porteur est utilisé ; dans un message radio sans nid_c, seul nid_bg est comparé."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-05: packet 5 (linking) in this message links to balise group NID_BG {?value} of country {?country}, but no balise group with that identity exists in the data. The on-board would expect a group that is never read. Correct the identity in the linking entry, or add the group. Reference: EUG 18E124 v2- §4.17.5.1."@en ;
+        sh:message "EUG124-GEN-05: Paket 5 (Verlinkung) in dieser Nachricht verlinkt die Balisengruppe NID_BG {?value} des Landes {?country}, aber keine Balisengruppe mit dieser Kennung ist in den Daten vorhanden. Das Fahrzeuggerät würde eine Gruppe erwarten, die nie gelesen wird. Die Kennung im Verlinkungseintrag korrigieren oder die Gruppe ergänzen. Referenz: EUG 18E124 v2- §4.17.5.1."@de ;
+        sh:message "EUG124-GEN-05 : le paquet 5 (chaînage) de ce message chaîne le groupe de balises NID_BG {?value} du pays {?country}, mais aucun groupe de balises de cette identité n'existe dans les données. Le bord attendrait un groupe qui n'est jamais lu. Corrigez l'identité dans l'entrée de chaînage ou ajoutez le groupe. Référence : EUG 18E124 v2- §4.17.5.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?country
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_5/era:links ?item .
+                ?item era:nid_bg ?value .
+                OPTIONAL { ?item era:nid_c ?itemCountry }
+                OPTIONAL { $this era:nid_c ?ownCountry }
+                BIND ( COALESCE(?itemCountry, ?ownCountry) AS ?c )
+                BIND ( COALESCE(STR(?c), "?") AS ?country )
+                FILTER NOT EXISTS {
+                    ?g a era:BaliseGroup ;
+                       era:nid_bg ?gbg ;
+                       era:nid_c ?gc .
+                    FILTER ( ?gbg = ?value && ( !BOUND(?c) || ?gc = ?c ) )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG124-Prefixes ;
+        sh:message "EUG124-GEN-05: packet 79 (geographical position) in this message refers to balise group NID_BG {?value} of country {?country}, but no balise group with that identity exists in the data. The geographical position would never be given. Correct the identity in the entry, or add the group. Reference: EUG 18E124 v2- §4.17.5.1."@en ;
+        sh:message "EUG124-GEN-05: Paket 79 (geografische Position) in dieser Nachricht verweist auf die Balisengruppe NID_BG {?value} des Landes {?country}, aber keine Balisengruppe mit dieser Kennung ist in den Daten vorhanden. Die geografische Position würde nie angegeben. Die Kennung im Eintrag korrigieren oder die Gruppe ergänzen. Referenz: EUG 18E124 v2- §4.17.5.1."@de ;
+        sh:message "EUG124-GEN-05 : le paquet 79 (position géographique) de ce message fait référence au groupe de balises NID_BG {?value} du pays {?country}, mais aucun groupe de balises de cette identité n'existe dans les données. La position géographique ne serait jamais donnée. Corrigez l'identité dans l'entrée ou ajoutez le groupe. Référence : EUG 18E124 v2- §4.17.5.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?country
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_79/era:geoPosItems ?item .
+                ?item era:nid_bg ?value .
+                OPTIONAL { ?item era:nid_c ?itemCountry }
+                OPTIONAL { $this era:nid_c ?ownCountry }
+                BIND ( COALESCE(?itemCountry, ?ownCountry) AS ?c )
+                BIND ( COALESCE(STR(?c), "?") AS ?country )
+                FILTER NOT EXISTS {
+                    ?g a era:BaliseGroup ;
+                       era:nid_bg ?gbg ;
+                       era:nid_c ?gc .
+                    FILTER ( ?gbg = ?value && ( !BOUND(?c) || ?gc = ?c ) )
+                }
+            }
+        """ ;
+    ] ;
+    .

@@ -452,9 +452,11 @@ infra-sh:NetLinearReferenceShape
     sh:name "NetLinearReference" ;
     sh:description "Defines a linked path on the topology" ;
     sh:sparql infra-sh:NetLinearReference-hasSequence-listWellFormed ;
+    sh:sparql infra-sh:NetLinearReference-hasSequence-noDuplicateItems ;
     sh:property infra-sh:NetLinearReference-startsAt ;
     sh:property infra-sh:NetLinearReference-endsAt ;
     sh:property infra-sh:NetLinearReference-hasSequence ;
+    sh:property infra-sh:NetLinearReference-hasSequence-members ;
     sh:severity sh:Violation ;
     .
 
@@ -506,51 +508,72 @@ infra-sh:NetLinearReference-hasSequence
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "hasSequence is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:NetLinearReference-hasSequence-items ;
+    sh:message "hasSequence ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "hasSequence est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately - in the last case, this message and the more specific one describing exactly what is wrong inside the list will both appear together as two separate findings for the same root problem."@en ;
-    era:additionalInfo "era:hasSequence listet die era:LinearElements auf, die ein Pfad ZWISCHEN seinem era:startsAt und era:endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes era:hasSequence ist in diesem Fall völlig normal. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen - im letzten Fall erscheinen diese Meldung und die genauere Meldung, die beschreibt, was innerhalb der Liste konkret falsch ist, gemeinsam als zwei getrennte Befunde für dasselbe zugrunde liegende Problem."@de ;
-    era:additionalInfo "era:hasSequence liste les era:LinearElements qu'un chemin traverse ENTRE son era:startsAt et son era:endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un era:hasSequence vide ou absent est alors parfaitement normal. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément - dans ce dernier cas, ce message et le message plus précis décrivant exactement ce qui ne va pas à l'intérieur de la liste apparaîtront tous deux ensemble comme deux constats distincts pour le même problème de fond."@fr ;
+    era:additionalInfo "hasSequence lists the LinearElements a path passes through BETWEEN its startsAt and endsAt - it is optional, since a path that goes directly from one element to an adjacent one has nothing in between; an empty or absent hasSequence is entirely normal in that case. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item references, by IRI, something typed as LinearElement."@en ;
+    era:additionalInfo "hasSequence listet die LinearElements auf, die ein Pfad ZWISCHEN seinem startsAt und endsAt durchläuft - es ist optional, da ein Pfad, der direkt von einem Element zu einem benachbarten führt, nichts dazwischen hat; ein leeres oder fehlendes hasSequence ist in diesem Fall völlig normal. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element über eine IRI auf ein als LinearElement typisiertes Objekt verweist."@de ;
+    era:additionalInfo "hasSequence liste les LinearElements qu'un chemin traverse ENTRE son startsAt et son endsAt - elle est optionnelle, car un chemin allant directement d'un élément à un élément adjacent n'a rien entre les deux ; un hasSequence vide ou absent est alors parfaitement normal. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément référence par IRI un objet typé LinearElement."@fr ;
+    .
+
+infra-sh:NetLinearReference-hasSequence-members
+    a sh:PropertyShape ;
+    sh:path ( era:hasSequence [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "hasSequence (items)" ;
+    sh:description "Each item of the rdf:List carried by hasSequence." ;
+    sh:order 3 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:LinearElement ;
+    sh:message "Each item of hasSequence must reference an existing era:LinearElement by IRI."@en ;
+    sh:message "Jedes Element von hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
+    sh:message "Chaque élément de hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered hasSequence list, not at the list itself. Each item must be an IRI that points at something typed as era:LinearElement. Note that the message shown is shared across two different possible causes: the item is not an IRI, or it does not point at something typed as era:LinearElement."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten hasSequence-Liste, nicht die Liste selbst. Jedes Element muss eine IRI sein, die auf ein als era:LinearElement typisiertes Objekt verweist. Beachten Sie, dass die angezeigte Meldung zwei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, oder es verweist nicht auf ein als era:LinearElement typisiertes Objekt."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée hasSequence, et non sur la liste elle-même. Chaque élément doit être une IRI pointant vers un objet typé era:LinearElement. Notez que le message affiché couvre deux causes possibles distinctes : l'élément n'est pas une IRI, ou il ne pointe pas vers un objet typé era:LinearElement."@fr ;
     .
 
 infra-sh:NetLinearReference-hasSequence-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:hasSequence ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:hasSequence est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:hasSequence is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:hasSequence ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:hasSequence est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:hasSequence ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-infra-sh:NetLinearReference-hasSequence-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:hasSequence"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:IRI ;
-        sh:class era:LinearElement ;
-        sh:message "hasSequence must reference an existing era:LinearElement by IRI."@en ;
-        sh:message "era:hasSequence muss über eine IRI auf ein bestehendes era:LinearElement verweisen."@de ;
-        sh:message "era:hasSequence doit référencer un era:LinearElement existant par IRI."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+infra-sh:NetLinearReference-hasSequence-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes infra-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:hasSequence list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:hasSequence-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:hasSequence. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:hasSequence ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### NetAreaReference ##################################################
@@ -682,8 +705,11 @@ infra-sh:LinearElementGeometryShape
     sh:sparql infra-sh:LinearElementGeometry-cantPoints-listWellFormed ;
     sh:property infra-sh:LinearElementGeometry-linearElement ;
     sh:property infra-sh:LinearElementGeometry-horizontalAlignments ;
+    sh:property infra-sh:LinearElementGeometry-horizontalAlignments-members ;
     sh:property infra-sh:LinearElementGeometry-verticalAlignments ;
+    sh:property infra-sh:LinearElementGeometry-verticalAlignments-members ;
     sh:property infra-sh:LinearElementGeometry-cantPoints ;
+    sh:property infra-sh:LinearElementGeometry-cantPoints-members ;
     sh:severity sh:Violation ;
     .
 
@@ -716,13 +742,30 @@ infra-sh:LinearElementGeometry-horizontalAlignments
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "horizontalAlignments is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:horizontalAlignments ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:horizontalAlignments est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:LinearElementGeometry-horizontalAlignments-items ;
+    sh:message "horizontalAlignments ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "horizontalAlignments est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "Unlike some similar ordered-list properties elsewhere in this data model, this one is required (has a minCount) - a LinearElementGeometry must always have at least one horizontal alignment segment. Note that the message shown is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, minimum-item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Anders als einige ähnliche geordnete Listeneigenschaften an anderer Stelle in diesem Datenmodell ist diese erforderlich (besitzt ein minCount) - eine era:LinearElementGeometry muss stets mindestens ein horizontales Ausrichtungssegment besitzen. Beachten Sie, dass die angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Mindestanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Contrairement à certaines propriétés de liste ordonnée similaires ailleurs dans ce modèle de données, celle-ci est requise (possède un minCount) - une era:LinearElementGeometry doit toujours avoir au moins un segment d'alignement horizontal. Notez que le message affiché couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre minimal d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "Unlike some similar ordered-list properties elsewhere in this data model, this one is required (has a minCount) - a LinearElementGeometry must always have at least one horizontal alignment segment. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as HorizontalSegment and is itself a valid HorizontalSegment."@en ;
+    era:additionalInfo "Anders als einige ähnliche geordnete Listeneigenschaften an anderer Stelle in diesem Datenmodell ist diese erforderlich (besitzt ein minCount) - eine LinearElementGeometry muss stets mindestens ein horizontales Ausrichtungssegment besitzen. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als HorizontalSegment typisiert ist und selbst die HorizontalSegment-Shape erfüllt."@de ;
+    era:additionalInfo "Contrairement à certaines propriétés de liste ordonnée similaires ailleurs dans ce modèle de données, celle-ci est requise (possède un minCount) - une LinearElementGeometry doit toujours avoir au moins un segment d'alignement horizontal. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé HorizontalSegment et satisfasse lui-même la shape HorizontalSegment."@fr ;
+    .
+
+infra-sh:LinearElementGeometry-horizontalAlignments-members
+    a sh:PropertyShape ;
+    sh:path ( era:horizontalAlignments [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "horizontalAlignments (items)" ;
+    sh:description "Each item of the rdf:List carried by horizontalAlignments." ;
+    sh:order 3 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:HorizontalSegment ;
+    sh:node infra-sh:HorizontalSegmentShape ;
+    sh:message "Each item of horizontalAlignments must be typed as era:HorizontalSegment (blank node or IRI), and must itself be a valid HorizontalSegment."@en ;
+    sh:message "Jedes Element von horizontalAlignments muss als era:HorizontalSegment typisiert sein (Blank Node oder IRI) und selbst die HorizontalSegment-Shape erfüllen."@de ;
+    sh:message "Chaque élément de horizontalAlignments doit être typé era:HorizontalSegment (nœud vide ou IRI), et doit lui-même satisfaire la shape HorizontalSegment."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered horizontalAlignments list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:HorizontalSegment, and must satisfy the HorizontalSegment shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:HorizontalSegment, or the item fails the HorizontalSegment shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:HorizontalSegment and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten horizontalAlignments-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:HorizontalSegment tragen und die HorizontalSegment-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:HorizontalSegment typisiert, oder das Element erfüllt die HorizontalSegment-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:HorizontalSegment typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée horizontalAlignments, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:HorizontalSegment et satisfaire la shape HorizontalSegment. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:HorizontalSegment, ou l'élément ne satisfait pas la shape HorizontalSegment. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:HorizontalSegment et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:LinearElementGeometry-verticalAlignments
@@ -735,13 +778,30 @@ infra-sh:LinearElementGeometry-verticalAlignments
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "verticalAlignments is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:verticalAlignments ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:verticalAlignments est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:LinearElementGeometry-verticalAlignments-items ;
+    sh:message "verticalAlignments ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "verticalAlignments est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "Unlike some similar ordered-list properties elsewhere in this data model, this one is required (has a minCount) - a LinearElementGeometry must always have at least one vertical alignment segment. Note that the message shown is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, minimum-item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Anders als einige ähnliche geordnete Listeneigenschaften an anderer Stelle in diesem Datenmodell ist diese erforderlich (besitzt ein minCount) - eine era:LinearElementGeometry muss stets mindestens ein vertikales Ausrichtungssegment besitzen. Beachten Sie, dass die angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Mindestanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Contrairement à certaines propriétés de liste ordonnée similaires ailleurs dans ce modèle de données, celle-ci est requise (possède un minCount) - une era:LinearElementGeometry doit toujours avoir au moins un segment d'alignement vertical. Notez que le message affiché couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre minimal d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "Unlike some similar ordered-list properties elsewhere in this data model, this one is required (has a minCount) - a LinearElementGeometry must always have at least one vertical alignment segment. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as VerticalSegment and is itself a valid VerticalSegment."@en ;
+    era:additionalInfo "Anders als einige ähnliche geordnete Listeneigenschaften an anderer Stelle in diesem Datenmodell ist diese erforderlich (besitzt ein minCount) - eine LinearElementGeometry muss stets mindestens ein vertikales Ausrichtungssegment besitzen. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als VerticalSegment typisiert ist und selbst die VerticalSegment-Shape erfüllt."@de ;
+    era:additionalInfo "Contrairement à certaines propriétés de liste ordonnée similaires ailleurs dans ce modèle de données, celle-ci est requise (possède un minCount) - une LinearElementGeometry doit toujours avoir au moins un segment d'alignement vertical. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé VerticalSegment et satisfasse lui-même la shape VerticalSegment."@fr ;
+    .
+
+infra-sh:LinearElementGeometry-verticalAlignments-members
+    a sh:PropertyShape ;
+    sh:path ( era:verticalAlignments [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "verticalAlignments (items)" ;
+    sh:description "Each item of the rdf:List carried by verticalAlignments." ;
+    sh:order 4 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:VerticalSegment ;
+    sh:node infra-sh:VerticalSegmentShape ;
+    sh:message "Each item of verticalAlignments must be typed as era:VerticalSegment (blank node or IRI), and must itself be a valid VerticalSegment."@en ;
+    sh:message "Jedes Element von verticalAlignments muss als era:VerticalSegment typisiert sein (Blank Node oder IRI) und selbst die VerticalSegment-Shape erfüllen."@de ;
+    sh:message "Chaque élément de verticalAlignments doit être typé era:VerticalSegment (nœud vide ou IRI), et doit lui-même satisfaire la shape VerticalSegment."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered verticalAlignments list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:VerticalSegment, and must satisfy the VerticalSegment shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:VerticalSegment, or the item fails the VerticalSegment shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:VerticalSegment and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten verticalAlignments-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:VerticalSegment tragen und die VerticalSegment-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:VerticalSegment typisiert, oder das Element erfüllt die VerticalSegment-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:VerticalSegment typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée verticalAlignments, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:VerticalSegment et satisfaire la shape VerticalSegment. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:VerticalSegment, ou l'élément ne satisfait pas la shape VerticalSegment. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:VerticalSegment et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:LinearElementGeometry-cantPoints
@@ -754,34 +814,52 @@ infra-sh:LinearElementGeometry-cantPoints
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "cantPoints is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "era:cantPoints ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "era:cantPoints est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:LinearElementGeometry-cantPoints-items ;
+    sh:message "cantPoints ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "cantPoints est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "cantPoints's own description states that an empty list means cant is undefined for this element, and that if cant is defined at all, it must be defined at least at the element's beginning and end. This property has no minCount, so an entirely empty or absent list is valid - that is how undefined cant is expressed. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately."@en ;
-    era:additionalInfo "Die eigene Beschreibung von era:cantPoints besagt, dass eine leere Liste bedeutet, dass die Überhöhung für dieses Element nicht definiert ist, und dass, falls die Überhöhung überhaupt definiert ist, sie mindestens am Anfang und Ende des Elements definiert sein muss. Diese Eigenschaft hat kein minCount, eine vollständig leere oder fehlende Liste ist also gültig - so wird eine nicht definierte Überhöhung ausgedrückt. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "La propre description de era:cantPoints indique qu'une liste vide signifie que le dévers n'est pas défini pour cet élément, et que si le dévers est défini, il doit l'être au moins au début et à la fin de l'élément. Cette propriété n'a pas de minCount, une liste totalement vide ou absente est donc valide - c'est ainsi qu'un dévers non défini est exprimé. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "cantPoints's own description states that an empty list means cant is undefined for this element, and that if cant is defined at all, it must be defined at least at the element's beginning and end. This property has no minCount, so an entirely empty or absent list is valid - that is how undefined cant is expressed. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, and that every item is typed as CantPoint and is itself a valid CantPoint."@en ;
+    era:additionalInfo "Die eigene Beschreibung von cantPoints besagt, dass eine leere Liste bedeutet, dass die Überhöhung für dieses Element nicht definiert ist, und dass, falls die Überhöhung überhaupt definiert ist, sie mindestens am Anfang und Ende des Elements definiert sein muss. Diese Eigenschaft hat kein minCount, eine vollständig leere oder fehlende Liste ist also gültig - so wird eine nicht definierte Überhöhung ausgedrückt. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, und dass jedes Element als CantPoint typisiert ist und selbst die CantPoint-Shape erfüllt."@de ;
+    era:additionalInfo "La propre description de cantPoints indique qu'une liste vide signifie que le dévers n'est pas défini pour cet élément, et que si le dévers est défini, il doit l'être au moins au début et à la fin de l'élément. Cette propriété n'a pas de minCount, une liste totalement vide ou absente est donc valide - c'est ainsi qu'un dévers non défini est exprimé. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, et que chaque élément soit typé CantPoint et satisfasse lui-même la shape CantPoint."@fr ;
+    .
+
+infra-sh:LinearElementGeometry-cantPoints-members
+    a sh:PropertyShape ;
+    sh:path ( era:cantPoints [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "cantPoints (items)" ;
+    sh:description "Each item of the rdf:List carried by cantPoints." ;
+    sh:order 5 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:CantPoint ;
+    sh:node infra-sh:CantPointShape ;
+    sh:message "Each item of cantPoints must be typed as era:CantPoint (blank node or IRI), and must itself be a valid CantPoint."@en ;
+    sh:message "Jedes Element von cantPoints muss als era:CantPoint typisiert sein (Blank Node oder IRI) und selbst die CantPoint-Shape erfüllen."@de ;
+    sh:message "Chaque élément de cantPoints doit être typé era:CantPoint (nœud vide ou IRI), et doit lui-même satisfaire la shape CantPoint."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered cantPoints list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:CantPoint, and must satisfy the CantPoint shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:CantPoint, or the item fails the CantPoint shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:CantPoint and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten cantPoints-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:CantPoint tragen und die CantPoint-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:CantPoint typisiert, oder das Element erfüllt die CantPoint-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:CantPoint typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée cantPoints, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:CantPoint et satisfaire la shape CantPoint. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:CantPoint, ou l'élément ne satisfait pas la shape CantPoint. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:CantPoint et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:LinearElementGeometry-horizontalAlignments-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:horizontalAlignments is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:horizontalAlignments ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:horizontalAlignments est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:horizontalAlignments is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:horizontalAlignments ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:horizontalAlignments est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:horizontalAlignments ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -789,9 +867,9 @@ infra-sh:LinearElementGeometry-horizontalAlignments-listWellFormed
 infra-sh:LinearElementGeometry-horizontalAlignments-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:horizontalAlignments must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:horizontalAlignments getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:horizontalAlignments doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:horizontalAlignments must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:horizontalAlignments getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:horizontalAlignments doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -810,22 +888,23 @@ infra-sh:LinearElementGeometry-horizontalAlignments-listItemCount
 infra-sh:LinearElementGeometry-verticalAlignments-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:verticalAlignments is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:verticalAlignments ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:verticalAlignments est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:verticalAlignments is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:verticalAlignments ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:verticalAlignments est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:verticalAlignments ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -833,9 +912,9 @@ infra-sh:LinearElementGeometry-verticalAlignments-listWellFormed
 infra-sh:LinearElementGeometry-verticalAlignments-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:verticalAlignments must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:verticalAlignments getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:verticalAlignments doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:verticalAlignments must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:verticalAlignments getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:verticalAlignments doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -854,69 +933,25 @@ infra-sh:LinearElementGeometry-verticalAlignments-listItemCount
 infra-sh:LinearElementGeometry-cantPoints-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:cantPoints is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:cantPoints ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:cantPoints est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:cantPoints is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:cantPoints ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:cantPoints est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:cantPoints ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
-    .
-
-infra-sh:LinearElementGeometry-horizontalAlignments-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:horizontalAlignments"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:HorizontalSegmentShape ;
-        sh:message "horizontalAlignments must be a well-formed HorizontalSegment (blank node or IRI)."@en ;
-        sh:message "era:horizontalAlignments muss ein wohlgeformtes era:HorizontalSegment sein (Blank Node oder IRI)."@de ;
-        sh:message "era:horizontalAlignments doit être un era:HorizontalSegment bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-infra-sh:LinearElementGeometry-verticalAlignments-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:verticalAlignments"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:VerticalSegmentShape ;
-        sh:message "verticalAlignments must be a well-formed VerticalSegment (blank node or IRI)."@en ;
-        sh:message "era:verticalAlignments muss ein wohlgeformtes era:VerticalSegment sein (Blank Node oder IRI)."@de ;
-        sh:message "era:verticalAlignments doit être un era:VerticalSegment bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-infra-sh:LinearElementGeometry-cantPoints-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:cantPoints"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:CantPointShape ;
-        sh:message "cantPoints must be a well-formed CantPoint (blank node or IRI)."@en ;
-        sh:message "era:cantPoints muss ein wohlgeformtes era:CantPoint sein (Blank Node oder IRI)."@de ;
-        sh:message "era:cantPoints doit être un era:CantPoint bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### HorizontalSegment #################################################
@@ -1571,8 +1606,11 @@ infra-sh:SampledLinearElementGeometryShape
     sh:sparql infra-sh:SampledLinearElementGeometry-cants-listItemCount ;
     sh:property infra-sh:SampledLinearElementGeometry-linearElement ;
     sh:property infra-sh:SampledLinearElementGeometry-slopes ;
+    sh:property infra-sh:SampledLinearElementGeometry-slopes-members ;
     sh:property infra-sh:SampledLinearElementGeometry-curves ;
+    sh:property infra-sh:SampledLinearElementGeometry-curves-members ;
     sh:property infra-sh:SampledLinearElementGeometry-cants ;
+    sh:property infra-sh:SampledLinearElementGeometry-cants-members ;
     sh:severity sh:Violation ;
     .
 
@@ -1605,13 +1643,30 @@ infra-sh:SampledLinearElementGeometry-slopes
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "slopes is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "slopes ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "slopes est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:SampledLinearElementGeometry-slopes-items ;
+    sh:message "slopes ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "slopes est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one slope sample. Note that the message shown is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, minimum-item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine era:SampledLinearElementGeometry muss stets mindestens eine Neigungsstichprobe tragen. Beachten Sie, dass die angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Mindestanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une era:SampledLinearElementGeometry doit toujours porter au moins un échantillon de pente. Notez que le message affiché couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre minimal d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one slope sample. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as SlopeSamplePoint and is itself a valid SlopeSamplePoint."@en ;
+    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine SampledLinearElementGeometry muss stets mindestens eine Neigungsstichprobe tragen. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als SlopeSamplePoint typisiert ist und selbst die SlopeSamplePoint-Shape erfüllt."@de ;
+    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une SampledLinearElementGeometry doit toujours porter au moins un échantillon de pente. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé SlopeSamplePoint et satisfasse lui-même la shape SlopeSamplePoint."@fr ;
+    .
+
+infra-sh:SampledLinearElementGeometry-slopes-members
+    a sh:PropertyShape ;
+    sh:path ( era:slopes [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "slopes (items)" ;
+    sh:description "Each item of the rdf:List carried by slopes." ;
+    sh:order 3 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:SlopeSamplePoint ;
+    sh:node infra-sh:SlopeSamplePointShape ;
+    sh:message "Each item of slopes must be typed as era:SlopeSamplePoint (blank node or IRI), and must itself be a valid SlopeSamplePoint."@en ;
+    sh:message "Jedes Element von slopes muss als era:SlopeSamplePoint typisiert sein (Blank Node oder IRI) und selbst die SlopeSamplePoint-Shape erfüllen."@de ;
+    sh:message "Chaque élément de slopes doit être typé era:SlopeSamplePoint (nœud vide ou IRI), et doit lui-même satisfaire la shape SlopeSamplePoint."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered slopes list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:SlopeSamplePoint, and must satisfy the SlopeSamplePoint shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:SlopeSamplePoint, or the item fails the SlopeSamplePoint shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:SlopeSamplePoint and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten slopes-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:SlopeSamplePoint tragen und die SlopeSamplePoint-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:SlopeSamplePoint typisiert, oder das Element erfüllt die SlopeSamplePoint-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:SlopeSamplePoint typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée slopes, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:SlopeSamplePoint et satisfaire la shape SlopeSamplePoint. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:SlopeSamplePoint, ou l'élément ne satisfait pas la shape SlopeSamplePoint. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:SlopeSamplePoint et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:SampledLinearElementGeometry-curves
@@ -1624,13 +1679,30 @@ infra-sh:SampledLinearElementGeometry-curves
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "curves is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "curves ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "curves est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:SampledLinearElementGeometry-curves-items ;
+    sh:message "curves ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "curves est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one curve sample. Note that the message shown is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, minimum-item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine era:SampledLinearElementGeometry muss stets mindestens eine Kurvenstichprobe tragen. Beachten Sie, dass die angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Mindestanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une era:SampledLinearElementGeometry doit toujours porter au moins un échantillon de courbe. Notez que le message affiché couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre minimal d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one curve sample. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as CurveSamplePoint and is itself a valid CurveSamplePoint."@en ;
+    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine SampledLinearElementGeometry muss stets mindestens eine Kurvenstichprobe tragen. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als CurveSamplePoint typisiert ist und selbst die CurveSamplePoint-Shape erfüllt."@de ;
+    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une SampledLinearElementGeometry doit toujours porter au moins un échantillon de courbe. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé CurveSamplePoint et satisfasse lui-même la shape CurveSamplePoint."@fr ;
+    .
+
+infra-sh:SampledLinearElementGeometry-curves-members
+    a sh:PropertyShape ;
+    sh:path ( era:curves [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "curves (items)" ;
+    sh:description "Each item of the rdf:List carried by curves." ;
+    sh:order 4 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:CurveSamplePoint ;
+    sh:node infra-sh:CurveSamplePointShape ;
+    sh:message "Each item of curves must be typed as era:CurveSamplePoint (blank node or IRI), and must itself be a valid CurveSamplePoint."@en ;
+    sh:message "Jedes Element von curves muss als era:CurveSamplePoint typisiert sein (Blank Node oder IRI) und selbst die CurveSamplePoint-Shape erfüllen."@de ;
+    sh:message "Chaque élément de curves doit être typé era:CurveSamplePoint (nœud vide ou IRI), et doit lui-même satisfaire la shape CurveSamplePoint."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered curves list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:CurveSamplePoint, and must satisfy the CurveSamplePoint shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:CurveSamplePoint, or the item fails the CurveSamplePoint shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:CurveSamplePoint and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten curves-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:CurveSamplePoint tragen und die CurveSamplePoint-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:CurveSamplePoint typisiert, oder das Element erfüllt die CurveSamplePoint-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:CurveSamplePoint typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée curves, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:CurveSamplePoint et satisfaire la shape CurveSamplePoint. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:CurveSamplePoint, ou l'élément ne satisfait pas la shape CurveSamplePoint. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:CurveSamplePoint et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:SampledLinearElementGeometry-cants
@@ -1643,34 +1715,52 @@ infra-sh:SampledLinearElementGeometry-cants
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "cants is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "cants ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "cants est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:SampledLinearElementGeometry-cants-items ;
+    sh:message "cants ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "cants est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one cant sample. Note that the message shown is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, minimum-item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine era:SampledLinearElementGeometry muss stets mindestens eine Überhöhungsstichprobe tragen. Beachten Sie, dass die angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Mindestanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une era:SampledLinearElementGeometry doit toujours porter au moins un échantillon de dévers. Notez que le message affiché couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre minimal d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "This ordered list is required (has a minCount) - a SampledLinearElementGeometry must always carry at least one cant sample. The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds at least one item, and that every item is typed as CantSamplePoint and is itself a valid CantSamplePoint."@en ;
+    era:additionalInfo "Diese geordnete Liste ist erforderlich (besitzt ein minCount) - eine SampledLinearElementGeometry muss stets mindestens eine Überhöhungsstichprobe tragen. Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie mindestens ein Element enthält, und dass jedes Element als CantSamplePoint typisiert ist und selbst die CantSamplePoint-Shape erfüllt."@de ;
+    era:additionalInfo "Cette liste ordonnée est requise (possède un minCount) - une SampledLinearElementGeometry doit toujours porter au moins un échantillon de dévers. Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne au moins un élément, et que chaque élément soit typé CantSamplePoint et satisfasse lui-même la shape CantSamplePoint."@fr ;
+    .
+
+infra-sh:SampledLinearElementGeometry-cants-members
+    a sh:PropertyShape ;
+    sh:path ( era:cants [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "cants (items)" ;
+    sh:description "Each item of the rdf:List carried by cants." ;
+    sh:order 5 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class era:CantSamplePoint ;
+    sh:node infra-sh:CantSamplePointShape ;
+    sh:message "Each item of cants must be typed as era:CantSamplePoint (blank node or IRI), and must itself be a valid CantSamplePoint."@en ;
+    sh:message "Jedes Element von cants muss als era:CantSamplePoint typisiert sein (Blank Node oder IRI) und selbst die CantSamplePoint-Shape erfüllen."@de ;
+    sh:message "Chaque élément de cants doit être typé era:CantSamplePoint (nœud vide ou IRI), et doit lui-même satisfaire la shape CantSamplePoint."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered cants list, not at the list itself. Each item may be a blank node or an IRI, must carry rdf:type era:CantSamplePoint, and must satisfy the CantSamplePoint shape. Note that the message shown is shared across three different possible causes: the item is a literal (neither a blank node nor an IRI), the item is not typed as era:CantSamplePoint, or the item fails the CantSamplePoint shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:CantSamplePoint and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten cants-Liste, nicht die Liste selbst. Jedes Element darf ein Blank Node oder eine IRI sein, muss rdf:type era:CantSamplePoint tragen und die CantSamplePoint-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist ein Literal (weder Blank Node noch IRI), das Element ist nicht als era:CantSamplePoint typisiert, oder das Element erfüllt die CantSamplePoint-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:CantSamplePoint typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée cants, et non sur la liste elle-même. Chaque élément peut être un nœud vide ou une IRI, doit porter rdf:type era:CantSamplePoint et satisfaire la shape CantSamplePoint. Notez que le message affiché couvre trois causes possibles distinctes : l'élément est un littéral (ni nœud vide ni IRI), l'élément n'est pas typé era:CantSamplePoint, ou l'élément ne satisfait pas la shape CantSamplePoint. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:CantSamplePoint et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:SampledLinearElementGeometry-slopes-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:slopes is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:slopes ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:slopes est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:slopes is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:slopes ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:slopes est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:slopes ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1678,9 +1768,9 @@ infra-sh:SampledLinearElementGeometry-slopes-listWellFormed
 infra-sh:SampledLinearElementGeometry-slopes-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:slopes must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:slopes getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:slopes doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:slopes must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:slopes getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:slopes doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1699,22 +1789,23 @@ infra-sh:SampledLinearElementGeometry-slopes-listItemCount
 infra-sh:SampledLinearElementGeometry-curves-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:curves is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:curves ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:curves est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:curves is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:curves ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:curves est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:curves ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1722,9 +1813,9 @@ infra-sh:SampledLinearElementGeometry-curves-listWellFormed
 infra-sh:SampledLinearElementGeometry-curves-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:curves must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:curves getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:curves doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:curves must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:curves getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:curves doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1743,22 +1834,23 @@ infra-sh:SampledLinearElementGeometry-curves-listItemCount
 infra-sh:SampledLinearElementGeometry-cants-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:cants is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:cants ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:cants est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:cants is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:cants ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:cants est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:cants ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -1766,9 +1858,9 @@ infra-sh:SampledLinearElementGeometry-cants-listWellFormed
 infra-sh:SampledLinearElementGeometry-cants-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:cants must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:cants getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:cants doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:cants must hold at least 1 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:cants getragen wird, muss mindestens 1 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:cants doit contenir au moins 1 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -1782,51 +1874,6 @@ infra-sh:SampledLinearElementGeometry-cants-listItemCount
             GROUP BY $this
             HAVING ( COUNT(?item) < 1 )
         """ ;
-    .
-
-infra-sh:SampledLinearElementGeometry-slopes-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:slopes"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:SlopeSamplePointShape ;
-        sh:message "slopes must be a well-formed SlopeSamplePoint (blank node or IRI)."@en ;
-        sh:message "slopes muss ein wohlgeformtes era:SlopeSamplePoint sein (Blank Node oder IRI)."@de ;
-        sh:message "slopes doit être un era:SlopeSamplePoint bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-infra-sh:SampledLinearElementGeometry-curves-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:curves"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:CurveSamplePointShape ;
-        sh:message "curves must be a well-formed CurveSamplePoint (blank node or IRI)."@en ;
-        sh:message "curves muss ein wohlgeformtes era:CurveSamplePoint sein (Blank Node oder IRI)."@de ;
-        sh:message "curves doit être un era:CurveSamplePoint bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
-    .
-
-infra-sh:SampledLinearElementGeometry-cants-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:cants"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:CantSamplePointShape ;
-        sh:message "cants must be a well-formed CantSamplePoint (blank node or IRI)."@en ;
-        sh:message "cants muss ein wohlgeformtes era:CantSamplePoint sein (Blank Node oder IRI)."@de ;
-        sh:message "cants doit être un era:CantSamplePoint bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
     .
 
 ### SlopeSamplePoint ##################################################
@@ -2290,9 +2337,11 @@ infra-sh:BaliseGroupShape
     sh:nodeKind sh:IRI ;
     sh:sparql infra-sh:BaliseGroup-balises-listWellFormed ;
     sh:sparql infra-sh:BaliseGroup-balises-listItemCount ;
+    sh:sparql infra-sh:BaliseGroup-balises-noDuplicateItems ;
     sh:property infra-sh:BaliseGroup-nid_bg ;
     sh:property infra-sh:BaliseGroup-nid_c ;
     sh:property infra-sh:BaliseGroup-balises ;
+    sh:property infra-sh:BaliseGroup-balises-members ;
     sh:property infra-sh:BaliseGroup-bgFunction ;
     sh:property infra-sh:BaliseGroup-linkOrientationDirection ;
     sh:property infra-sh:BaliseGroup-etcsMarker ;
@@ -2339,27 +2388,44 @@ infra-sh:BaliseGroup-balises
     a sh:PropertyShape ;
     sh:path era:balises ;
     sh:name "balises" ;
-    sh:description "Defines the balises within the balise group. ETCS-positionInGroup is equal to the position this array" ;
+    sh:description "Defines the balises within the balise group. ETCS-positionInGroup is equal to the position in this array" ;
     sh:order 4 ;
     rdfs:comment "ERTMS subset variable: Balise"@en ;
     sh:nodeKind sh:BlankNodeOrIRI ;
     sh:minCount 1 ;
     sh:maxCount 1 ;
     sh:message "balises is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "balises ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "balises est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:BaliseGroup-balises-items ;
+    sh:message "balises ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "balises est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "This property's own description states that a balise's position in this ordered list is what its ETCS position-in-group value refers to - the list order is not incidental, it is itself meaningful data, read elsewhere as the balise's numeric position within the group. A separate check limits this list to holding between 1 and 8 items. This ordered list is required (has a minCount). Note that the message shown here is shared across four different possible causes: the value is missing entirely, more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness, item-count, or item-type checks carried out separately."@en ;
-    era:additionalInfo "Die eigene Beschreibung dieser Eigenschaft besagt, dass die Position einer Balise in dieser geordneten Liste das ist, worauf sich ihr ETCS-Positionswert innerhalb der Gruppe bezieht - die Reihenfolge der Liste ist nicht nebensächlich, sie ist selbst bedeutungstragende Information, die an anderer Stelle als die numerische Position der Balise innerhalb der Gruppe gelesen wird. Eine separate Prüfung begrenzt diese Liste auf 1 bis 8 Elemente. Diese geordnete Liste ist erforderlich (besitzt ein minCount). Beachten Sie, dass die hier angezeigte Meldung vier unterschiedliche mögliche Ursachen abdeckt: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits-, Elementanzahl- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "La propre description de cette propriété indique que la position d'une balise dans cette liste ordonnée est ce à quoi se réfère sa valeur de position ETCS dans le groupe - l'ordre de la liste n'est pas accessoire, il constitue lui-même une information porteuse de sens, lue ailleurs comme la position numérique de la balise au sein du groupe. Une vérification distincte limite cette liste à contenir entre 1 et 8 éléments. Cette liste ordonnée est requise (possède un minCount). Notez que le message affiché ici couvre quatre causes possibles distinctes : la valeur est totalement absente, plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation, de nombre d'éléments, ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "This property's own description states that a balise's position in this ordered list is what its ETCS position-in-group value refers to - the list order is not incidental, it is itself meaningful data, read elsewhere as the balise's numeric position within the group. A separate check limits this list to holding between 1 and 8 items. This ordered list is required (has a minCount). The message shown here covers three possible causes: the value is missing entirely, more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it holds between 1 and 8 items, that it does not contain the same item twice, and that every item is typed as Balise and is itself a valid Balise."@en ;
+    era:additionalInfo "Die eigene Beschreibung dieser Eigenschaft besagt, dass die Position einer Balise in dieser geordneten Liste das ist, worauf sich ihr ETCS-Positionswert innerhalb der Gruppe bezieht - die Reihenfolge der Liste ist nicht nebensächlich, sie ist selbst bedeutungstragende Information, die an anderer Stelle als die numerische Position der Balise innerhalb der Gruppe gelesen wird. Eine separate Prüfung begrenzt diese Liste auf 1 bis 8 Elemente. Diese geordnete Liste ist erforderlich (besitzt ein minCount). Die hier angezeigte Meldung deckt drei mögliche Ursachen ab: der Wert fehlt vollständig, es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie 1 bis 8 Elemente enthält, dass sie kein Element doppelt enthält, und dass jedes Element als Balise typisiert ist und selbst die Balise-Shape erfüllt."@de ;
+    era:additionalInfo "La propre description de cette propriété indique que la position d'une balise dans cette liste ordonnée est ce à quoi se réfère sa valeur de position ETCS dans le groupe - l'ordre de la liste n'est pas accessoire, il constitue lui-même une information porteuse de sens, lue ailleurs comme la position numérique de la balise au sein du groupe. Une vérification distincte limite cette liste à contenir entre 1 et 8 éléments. Cette liste ordonnée est requise (possède un minCount). Le message affiché ici couvre trois causes possibles : la valeur est totalement absente, plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle contienne entre 1 et 8 éléments, qu'elle ne contienne pas deux fois le même élément, et que chaque élément soit typé Balise et satisfasse lui-même la shape Balise."@fr ;
     .
 
+infra-sh:BaliseGroup-balises-members
+    a sh:PropertyShape ;
+    sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "balises (items)" ;
+    sh:description "Each item of the rdf:List carried by balises." ;
+    sh:order 4 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:Balise ;
+    sh:node infra-sh:BaliseShape ;
+    sh:message "Each item of balises must be an era:Balise identified by IRI, and must itself be a valid Balise."@en ;
+    sh:message "Jedes Element von balises muss ein über eine IRI identifiziertes Objekt vom Typ era:Balise sein und selbst die Balise-Shape erfüllen."@de ;
+    sh:message "Chaque élément de balises doit être un objet de type era:Balise identifié par une IRI, et doit lui-même satisfaire la shape Balise."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered balises list, not at the list itself. Balise is globally identified by its id, so each item must be an IRI (a blank node is not accepted), must be typed as era:Balise, and must satisfy the Balise shape. Note that the message shown is shared across three different possible causes: the item is not an IRI, the item is not typed as era:Balise, or the item fails the Balise shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:Balise and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten balises-Liste, nicht die Liste selbst. Balise ist global über seine id identifiziert, daher muss jedes Element eine IRI sein (ein Blank Node wird nicht akzeptiert), als era:Balise typisiert sein und die Balise-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, das Element ist nicht als era:Balise typisiert, oder das Element erfüllt die Balise-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:Balise typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée balises, et non sur la liste elle-même. Balise est identifié globalement par son id, chaque élément doit donc être une IRI (un nœud vide n'est pas accepté), être typé era:Balise et satisfaire la shape Balise. Notez que le message affiché couvre trois causes possibles distinctes : l'élément n'est pas une IRI, l'élément n'est pas typé era:Balise, ou l'élément ne satisfait pas la shape Balise. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:Balise et est donc validé de manière autonome."@fr ;
+    .
+	
 infra-sh:BaliseGroup-bgFunction
     a sh:PropertyShape ;
     sh:path era:bgFunction ;
     sh:name "bgFunction" ;
-    sh:description "Defines the function of the balise. To be clarified, if derivable from baliseTelegram" ;
+    sh:description "Defines the function of the balise group." ;
     sh:order 5 ;
     sh:nodeKind sh:IRI ;
     sh:in ( <http://data.europa.eu/949/concepts/balise-group-function/location> <http://data.europa.eu/949/concepts/balise-group-function/sessionManagement> <http://data.europa.eu/949/concepts/balise-group-function/networkRegistration> <http://data.europa.eu/949/concepts/balise-group-function/levelTransitionAnnouncement> <http://data.europa.eu/949/concepts/balise-group-function/stopIfInStaffResponsible> <http://data.europa.eu/949/concepts/balise-group-function/temporarySpeedRestrictionAnnouncement> <http://data.europa.eu/949/concepts/balise-group-function/border> <http://data.europa.eu/949/concepts/balise-group-function/handover> <http://data.europa.eu/949/concepts/balise-group-function/infill> <http://data.europa.eu/949/concepts/balise-group-function/temporarySpeedRestrictionRevocation> <http://data.europa.eu/949/concepts/balise-group-function/sessionEstablishment> <http://data.europa.eu/949/concepts/balise-group-function/sessionTermination> <http://data.europa.eu/949/concepts/balise-group-function/levelTransitionOrder> <http://data.europa.eu/949/concepts/balise-group-function/stopIfInShunting> <http://data.europa.eu/949/concepts/balise-group-function/levelTransitionCancellation> <http://data.europa.eu/949/concepts/balise-group-function/reference> ) ;
@@ -2413,22 +2479,23 @@ infra-sh:BaliseGroup-etcsMarker
 infra-sh:BaliseGroup-balises-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:balises is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:balises ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:balises est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:balises is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:balises ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:balises est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:balises ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
@@ -2436,9 +2503,9 @@ infra-sh:BaliseGroup-balises-listWellFormed
 infra-sh:BaliseGroup-balises-listItemCount
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "The single rdf:List carried by era:balises must hold between 1 and 8 item(s); the multiplicity bounds the items inside the list, not the number of lists."@en ;
-    sh:message "Die einzelne rdf:List, die von era:balises getragen wird, muss zwischen 1 und 8 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen."@de ;
-    sh:message "L'unique rdf:List portée par era:balises doit contenir entre 1 et 8 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes."@fr ;
+    sh:message "The single rdf:List carried by era:balises must hold between 1 and 8 item(s); the multiplicity bounds the items inside the list, not the number of lists. Items found: {?itemCount}"@en ;
+    sh:message "Die einzelne rdf:List, die von era:balises getragen wird, muss zwischen 1 und 8 Element(e) enthalten; die Multiplizität begrenzt die Elemente innerhalb der Liste, nicht die Anzahl der Listen. Gefundene Elemente: {?itemCount}"@de ;
+    sh:message "L'unique rdf:List portée par era:balises doit contenir entre 1 et 8 élément(s) ; la multiplicité borne les éléments à l'intérieur de la liste, pas le nombre de listes. Éléments trouvés : {?itemCount}"@fr ;
     sh:select """
             SELECT $this (COUNT(?item) AS ?itemCount)
             WHERE {
@@ -2454,20 +2521,25 @@ infra-sh:BaliseGroup-balises-listItemCount
         """ ;
     .
 
-infra-sh:BaliseGroup-balises-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:balises"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:BaliseShape ;
-        sh:message "balises must be a well-formed Balise (blank node or IRI)."@en ;
-        sh:message "balises muss ein wohlgeformtes Balise sein (Blank Node oder IRI)."@de ;
-        sh:message "balises doit être un Balise bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+infra-sh:BaliseGroup-balises-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes infra-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:balises list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:balises-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:balises. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:balises ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
+	
 
 ### Balise ############################################################
 infra-sh:BaliseShape
@@ -4332,11 +4404,13 @@ infra-sh:OperationalPointShape
     rdfs:comment "Globally identified by 'uopid'."@en ;
     sh:nodeKind sh:IRI ;
     sh:sparql infra-sh:OperationalPoint-platforms-listWellFormed ;
+    sh:sparql infra-sh:OperationalPoint-platforms-noDuplicateItems ;
     sh:property infra-sh:OperationalPoint-uopid ;
     sh:property infra-sh:OperationalPoint-opName ;
     sh:property infra-sh:OperationalPoint-travelTimeMeasurementPoints ;
     sh:property infra-sh:OperationalPoint-opType ;
     sh:property infra-sh:OperationalPoint-platforms ;
+    sh:property infra-sh:OperationalPoint-platforms-members ;
     sh:severity sh:Violation ;
     .
 
@@ -4422,51 +4496,73 @@ infra-sh:OperationalPoint-platforms
     sh:minCount 0 ;
     sh:maxCount 1 ;
     sh:message "platforms is ordered byIndex: it must carry exactly one rdf:List."@en ;
-    sh:message "platforms ist mit era:byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
-    sh:message "platforms est ordonné par era:byIndex : il doit porter exactement une rdf:List."@fr ;
-    sh:node infra-sh:OperationalPoint-platforms-items ;
+    sh:message "platforms ist mit byIndex geordnet: es muss genau eine rdf:List tragen."@de ;
+    sh:message "platforms est ordonné par byIndex : il doit porter exactement une rdf:List."@fr ;
     sh:severity sh:Violation ;
-    era:additionalInfo "platforms's own description states that the order of this list is meaningful data, not incidental: it is expected to follow the real physical sequence of platforms at this location, so that neighbours in the list are the same as neighbours in reality. This property has no minCount, so an operational point with no platforms recorded is valid. Note that the message shown is shared across three different possible causes: more than one value is recorded, the value is present but is neither a blank node nor an IRI, or the underlying list fails the well-formedness or item-type checks carried out separately."@en ;
-    era:additionalInfo "Die eigene Beschreibung von platforms besagt, dass die Reihenfolge dieser Liste bedeutungstragende Information ist, nicht nebensächlich: sie soll der tatsächlichen physischen Abfolge der Bahnsteige an diesem Ort entsprechen, sodass Nachbarn in der Liste dieselben sind wie Nachbarn in der Realität. Diese Eigenschaft hat kein minCount, ein Betriebspunkt ohne erfasste Bahnsteige ist also gültig. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: es ist mehr als ein Wert erfasst, der Wert ist vorhanden, aber weder Blank Node noch IRI, oder die zugrunde liegende Liste scheitert an den separat durchgeführten Wohlgeformtheits- oder Elementtyp-Prüfungen."@de ;
-    era:additionalInfo "La propre description de platforms indique que l'ordre de cette liste est une information porteuse de sens, non accessoire : il est censé suivre la séquence physique réelle des quais à cet endroit, de sorte que les voisins dans la liste soient les mêmes que les voisins dans la réalité. Cette propriété n'a pas de minCount, un point d'exploitation sans quai enregistré est donc valide. Notez que le message affiché couvre trois causes possibles distinctes : plus d'une valeur est enregistrée, la valeur est présente mais n'est ni un nœud vide ni une IRI, ou la liste sous-jacente échoue aux vérifications de bonne formation ou de type d'élément effectuées séparément."@fr ;
+    era:additionalInfo "platforms's own description states that the order of this list is meaningful data, not incidental: it is expected to follow the real physical sequence of platforms at this location, so that neighbours in the list are the same as neighbours in reality. This property has no minCount, so an operational point with no platforms recorded is valid. The message shown here covers two possible causes: more than one value is recorded, or the value is present but is neither a blank node nor an IRI. The structure and content of the list are checked separately, each with its own message: that the list is well-formed and ends in rdf:nil, that it does not contain the same item twice, and that every item is typed as Platform and is itself a valid Platform."@en ;
+    era:additionalInfo "Die eigene Beschreibung von platforms besagt, dass die Reihenfolge dieser Liste bedeutungstragende Information ist, nicht nebensächlich: sie soll der tatsächlichen physischen Abfolge der Bahnsteige an diesem Ort entsprechen, sodass Nachbarn in der Liste dieselben sind wie Nachbarn in der Realität. Diese Eigenschaft hat kein minCount, ein Betriebspunkt ohne erfasste Bahnsteige ist also gültig. Die hier angezeigte Meldung deckt zwei mögliche Ursachen ab: es ist mehr als ein Wert erfasst, oder der Wert ist vorhanden, aber weder Blank Node noch IRI. Struktur und Inhalt der Liste werden separat geprüft, jeweils mit eigener Meldung: dass die Liste wohlgeformt ist und mit rdf:nil endet, dass sie kein Element doppelt enthält, und dass jedes Element als Platform typisiert ist und selbst die Platform-Shape erfüllt."@de ;
+    era:additionalInfo "La propre description de platforms indique que l'ordre de cette liste est une information porteuse de sens, non accessoire : il est censé suivre la séquence physique réelle des quais à cet endroit, de sorte que les voisins dans la liste soient les mêmes que les voisins dans la réalité. Cette propriété n'a pas de minCount, un point d'exploitation sans quai enregistré est donc valide. Le message affiché ici couvre deux causes possibles : plus d'une valeur est enregistrée, ou la valeur est présente mais n'est ni un nœud vide ni une IRI. La structure et le contenu de la liste sont vérifiés séparément, chacun avec son propre message : que la liste soit bien formée et se termine par rdf:nil, qu'elle ne contienne pas deux fois le même élément, et que chaque élément soit typé Platform et satisfasse lui-même la shape Platform."@fr ;
+    .
+
+infra-sh:OperationalPoint-platforms-members
+    a sh:PropertyShape ;
+    sh:path ( era:platforms [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+    sh:name "platforms (items)" ;
+    sh:description "Each item of the rdf:List carried by platforms." ;
+    sh:order 5 ;
+    sh:nodeKind sh:IRI ;
+    sh:class era:Platform ;
+    sh:node infra-sh:PlatformShape ;
+    sh:message "Each item of platforms must be an era:Platform identified by IRI, and must itself be a valid Platform."@en ;
+    sh:message "Jedes Element von platforms muss ein über eine IRI identifiziertes Objekt vom Typ era:Platform sein und selbst die Platform-Shape erfüllen."@de ;
+    sh:message "Chaque élément de platforms doit être un objet de type era:Platform identifié par une IRI, et doit lui-même satisfaire la shape Platform."@fr ;
+    sh:severity sh:Violation ;
+    era:additionalInfo "This check looks at each item inside the ordered platforms list, not at the list itself. Platform is globally identified by its id, so each item must be an IRI (a blank node is not accepted), must be typed as era:Platform, and must satisfy the Platform shape. Note that the message shown is shared across three different possible causes: the item is not an IRI, the item is not typed as era:Platform, or the item fails the Platform shape. In the last case the item is also reported separately with the specific reason, because every item is typed as era:Platform and is therefore validated in its own right."@en ;
+    era:additionalInfo "Diese Prüfung betrachtet jedes Element innerhalb der geordneten platforms-Liste, nicht die Liste selbst. Platform ist global über seine id identifiziert, daher muss jedes Element eine IRI sein (ein Blank Node wird nicht akzeptiert), als era:Platform typisiert sein und die Platform-Shape erfüllen. Beachten Sie, dass die angezeigte Meldung drei unterschiedliche mögliche Ursachen abdeckt: das Element ist keine IRI, das Element ist nicht als era:Platform typisiert, oder das Element erfüllt die Platform-Shape nicht. Im letzten Fall wird das Element zusätzlich separat mit dem konkreten Grund gemeldet, da jedes Element als era:Platform typisiert ist und daher eigenständig validiert wird."@de ;
+    era:additionalInfo "Cette vérification porte sur chaque élément de la liste ordonnée platforms, et non sur la liste elle-même. Platform est identifié globalement par son id, chaque élément doit donc être une IRI (un nœud vide n'est pas accepté), être typé era:Platform et satisfaire la shape Platform. Notez que le message affiché couvre trois causes possibles distinctes : l'élément n'est pas une IRI, l'élément n'est pas typé era:Platform, ou l'élément ne satisfait pas la shape Platform. Dans ce dernier cas, l'élément est également signalé séparément avec la raison précise, car chaque élément est typé era:Platform et est donc validé de manière autonome."@fr ;
     .
 
 infra-sh:OperationalPoint-platforms-listWellFormed
     a sh:SPARQLConstraint ;
     sh:prefixes infra-sh:PrefixDeclarations ;
-    sh:message "era:platforms is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest."@en ;
-    sh:message "era:platforms ist mit era:byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest."@de ;
-    sh:message "era:platforms est ordonné par era:byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest."@fr ;
+    sh:message "era:platforms is ordered byIndex and must therefore be a well-formed, terminated rdf:List: every list cell needs exactly one rdf:first and exactly one rdf:rest, and the list must end in rdf:nil. Offending node: {?value}"@en ;
+    sh:message "era:platforms ist mit byIndex geordnet und muss daher eine wohlgeformte, terminierte rdf:List sein: jede Listenzelle benötigt genau ein rdf:first und genau ein rdf:rest, und die Liste muss mit rdf:nil enden. Betroffener Knoten: {?value}"@de ;
+    sh:message "era:platforms est ordonné par byIndex et doit donc être une rdf:List bien formée et terminée : chaque cellule de la liste nécessite exactement un rdf:first et exactement un rdf:rest, et la liste doit se terminer par rdf:nil. Nœud concerné : {?value}"@fr ;
+    rdfs:comment "All conditions are tested in a single top-level FILTER on purpose: a FILTER placed alone inside a UNION branch cannot see ?value/?head (SPARQL group scoping) and would silently never fire on graphs that contain other lists. The last condition catches cyclic lists that never reach rdf:nil, and also a value that is not a list at all."@en ;
     sh:select """
-            SELECT DISTINCT $this
+            SELECT DISTINCT $this ?value
             WHERE {
                 $this era:platforms ?head .
-                ?head rdf:rest* ?cell .
-                FILTER ( ?cell != rdf:nil )
-                { FILTER NOT EXISTS { ?cell rdf:first ?f } }
-                UNION
-                { FILTER NOT EXISTS { ?cell rdf:rest ?r } }
-                UNION
-                { ?cell rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
-                UNION
-                { ?cell rdf:rest ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                ?head rdf:rest* ?value .
+                FILTER ( ?value != rdf:nil )
+                FILTER (
+                       NOT EXISTS { ?value rdf:first ?f }
+                    || NOT EXISTS { ?value rdf:rest  ?r }
+                    || EXISTS { ?value rdf:first ?f1, ?f2 . FILTER ( ?f1 != ?f2 ) }
+                    || EXISTS { ?value rdf:rest  ?r1, ?r2 . FILTER ( ?r1 != ?r2 ) }
+                    || NOT EXISTS { ?head rdf:rest* rdf:nil }
+                )
             }
         """ ;
     .
 
-infra-sh:OperationalPoint-platforms-items
-    a sh:NodeShape ;
-    rdfs:label "Items of the rdf:List carried by era:platforms"@en ;
-    sh:property [
-        a sh:PropertyShape ;
-        sh:path ( [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
-        sh:nodeKind sh:BlankNodeOrIRI ;
-        sh:node infra-sh:PlatformShape ;
-        sh:message "platforms must be a well-formed Platform (blank node or IRI)."@en ;
-        sh:message "platforms muss ein wohlgeformtes Platform sein (Blank Node oder IRI)."@de ;
-        sh:message "platforms doit être un Platform bien formé (nœud vide ou IRI)."@fr ;
-        sh:severity sh:Violation ;
-    ] ;
+infra-sh:OperationalPoint-platforms-noDuplicateItems
+    a sh:SPARQLConstraint ;
+    sh:prefixes infra-sh:PrefixDeclarations ;
+    sh:message "The same item may appear only once in the era:platforms list. Repeated item: {?value}"@en ;
+    sh:message "Dasselbe Element darf in der era:platforms-Liste nur einmal vorkommen. Wiederholtes Element: {?value}"@de ;
+    sh:message "Un même élément ne peut figurer qu'une seule fois dans la liste era:platforms. Élément répété : {?value}"@fr ;
+    sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:platforms ?head .
+                ?head rdf:rest* ?c1 .
+                ?head rdf:rest* ?c2 .
+                ?c1 rdf:first ?value .
+                ?c2 rdf:first ?value .
+                FILTER ( ?c1 != ?c2 )
+            }
+        """ ;
     .
 
 ### TravelTimeMeasurementPoint ########################################

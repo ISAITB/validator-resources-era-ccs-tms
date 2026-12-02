@@ -5567,7 +5567,7 @@ ss026-sh:RouteSuitability-m_lineGauge
     sh:description "defining which loading gauge(s) are permitted on a line (refer to TSI INF)" ;
     sh:order 3 ;
     sh:nodeKind sh:IRI ;
-    sh:in ( <http://data.europa.eu/949/concepts/line-guage/g1> <http://data.europa.eu/949/concepts/line-guage/gA> <http://data.europa.eu/949/concepts/line-guage/gB> <http://data.europa.eu/949/concepts/line-guage/gC> ) ;
+    sh:in ( <http://data.europa.eu/949/concepts/line-gauge/g1> <http://data.europa.eu/949/concepts/line-gauge/gA> <http://data.europa.eu/949/concepts/line-gauge/gB> <http://data.europa.eu/949/concepts/line-gauge/gC> ) ;
     sh:message "Value must be one of the CCSTMS-scoped LineGauge concepts."@en ;
     sh:message "Der Wert muss einem der CCSTMS-Konzepte von era:LineGauge entsprechen."@de ;
     sh:message "La valeur doit correspondre à l'un des concepts CCSTMS de era:LineGauge."@fr ;
