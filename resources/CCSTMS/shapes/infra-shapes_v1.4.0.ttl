@@ -2409,7 +2409,7 @@ infra-sh:BaliseGroup-balises-members
     sh:name "balises (items)" ;
     sh:description "Each item of the rdf:List carried by balises." ;
     sh:order 4 ;
-    sh:nodeKind sh:IRI ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
     sh:class era:Balise ;
     sh:node infra-sh:BaliseShape ;
     sh:message "Each item of balises must be an era:Balise identified by IRI, and must itself be a valid Balise."@en ;
@@ -4510,7 +4510,7 @@ infra-sh:OperationalPoint-platforms-members
     sh:name "platforms (items)" ;
     sh:description "Each item of the rdf:List carried by platforms." ;
     sh:order 5 ;
-    sh:nodeKind sh:IRI ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
     sh:class era:Platform ;
     sh:node infra-sh:PlatformShape ;
     sh:message "Each item of platforms must be an era:Platform identified by IRI, and must itself be a valid Platform."@en ;

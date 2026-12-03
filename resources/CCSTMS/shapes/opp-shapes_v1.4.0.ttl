@@ -1446,7 +1446,7 @@ opp-sh:OperationalPlanMovement-movementEvents-members
     sh:name "movementEvents (items)" ;
     sh:description "Each item of the rdf:List carried by movementEvents." ;
     sh:order 6 ;
-    sh:nodeKind sh:IRI ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
     sh:class era:MovementEvent ;
     sh:node opp-sh:MovementEventShape ;
     sh:message "Each item of movementEvents must be an era:MovementEvent identified by IRI, and must itself be a valid MovementEvent."@en ;
