@@ -1,0 +1,1303 @@
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Copyright (c) 2026 LAWCON Consulting GmbH
+#
+# Licensed under the EUPL, Version 1.2 or – as soon as they are approved
+# by the European Commission – subsequent versions of the EUPL (the "Licence");
+# You may not use this work except in compliance with the Licence.
+# You may obtain a copy of the Licence at:
+#
+# https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the Licence is distributed on an "AS IS" basis,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+################################################################################
+#
+#  ETCS L2 engineering rules derived from EUG 19E190 v4- (2024-06-28),
+#  "Level transition from LNTC to L2".
+#
+#  Each shape IRI is the rule IRI http://data.europa.eu/949/rules/<RULE-ID>.
+#  A rule with two severities has one shape per severity, suffixed -a and -b.
+#  Results are reported on the era:BaliseGroup; where a packet is concerned,
+#  its values are named in the message.
+#
+#  Packet content of a balise group (EUG190-DEF-04) is the union of the packets
+#  of all its balises:
+#    BaliseGroup era:balises (rdf:List) / rdf:first = Balise
+#    Balise era:etcsPackets / era:trackToTrainPacket / era:trackToTrainPacket_<n>
+#
+#  Roles (EUG190-DEF-06):
+#    NR   era:bgFunction networkRegistration
+#    SE   sessionEstablishment, or sessionManagement with packet 42 q_rbc = true
+#    ST   sessionTermination,   or sessionManagement with packet 42 q_rbc = false
+#    LTA  levelTransitionAnnouncement
+#    LTC  levelTransitionCancellation
+#    REF  reference
+#    LTO  levelTransitionOrder with a packet 41 announcing level 2, or
+#         border with a packet 41 announcing level 2 with d_leveltr <= 1 m
+#  "Announcing level 2" means the top-level era:m_leveltr of packet 41 is
+#  level 2 (etcs-levels/30). A group is switchable when at least one of its
+#  balises has era:fixed = false (EUG190-DEF-03).
+#
+#  delta_pos = 1 m is the tolerance for comparing positions (EUG190-DEF-10).
+#
+################################################################################
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix era:    <http://data.europa.eu/949/> .
+@prefix rules:  <http://data.europa.eu/949/rules/> .
+@prefix bgf:    <http://data.europa.eu/949/concepts/balise-group-function/> .
+@prefix lvl:    <http://data.europa.eu/949/concepts/etcs-levels/> .
+@prefix orient: <http://data.europa.eu/949/concepts/orientations/> .
+@prefix nwt:    <http://data.europa.eu/949/concepts/network-type/> .
+
+rules:EUG190-Shapes
+    a owl:Ontology ;
+    rdfs:label "ETCS L2 engineering rules from EUG 19E190 (level transition LNTC to L2)"@en ;
+    rdfs:label "ETCS-L2-Projektierungsregeln aus EUG 19E190 (Levelübergang LNTC nach L2)"@de ;
+    rdfs:label "Règles d'ingénierie ETCS L2 issues de l'EUG 19E190 (transition de niveau LNTC vers L2)"@fr ;
+    dct:source "EUG 19E190 v4- (2024-06-28), Level transition from LNTC to L2" ;
+    owl:versionInfo "1.0" ;
+    dct:created "2026-11-16"^^xsd:date ;
+    .
+
+
+################################################################################
+#
+#  SPARQL prefix declarations (SHACL 5.3: Turtle prefixes do not apply inside
+#  sh:select; every sh:SPARQLConstraint below carries sh:prefixes).
+#
+################################################################################
+
+rules:EUG190-Prefixes
+    a owl:Ontology ;
+    rdfs:label "Prefixes available to every sh:select in this file"@en ;
+    sh:declare
+        [ sh:prefix "era"    ; sh:namespace "http://data.europa.eu/949/"^^xsd:anyURI ] ,
+        [ sh:prefix "rdf"    ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd"    ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
+        [ sh:prefix "bgf"    ; sh:namespace "http://data.europa.eu/949/concepts/balise-group-function/"^^xsd:anyURI ] ,
+        [ sh:prefix "lvl"    ; sh:namespace "http://data.europa.eu/949/concepts/etcs-levels/"^^xsd:anyURI ] ,
+        [ sh:prefix "orient" ; sh:namespace "http://data.europa.eu/949/concepts/orientations/"^^xsd:anyURI ] ,
+        [ sh:prefix "nwt"    ; sh:namespace "http://data.europa.eu/949/concepts/network-type/"^^xsd:anyURI ] ;
+    .
+
+
+################################################################################
+#
+#  Role shapes used by the SHACL Core rules (EUG190-DEF-06). They have no
+#  target and report nothing on their own.
+#
+################################################################################
+
+rules:EUG190-DEF-06-RoleLRBG
+    a sh:NodeShape ;
+    rdfs:label "EUG190-DEF-06: balise group used as LRBG (SE, LTA or REF)"@en ;
+    sh:or (
+        [ sh:path era:bgFunction ; sh:hasValue bgf:sessionEstablishment ]
+        [ sh:path era:bgFunction ; sh:hasValue bgf:levelTransitionAnnouncement ]
+        [ sh:path era:bgFunction ; sh:hasValue bgf:reference ]
+        [ sh:and (
+            [ sh:path era:bgFunction ; sh:hasValue bgf:sessionManagement ]
+            [ sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+                        era:trackToTrainPacket era:trackToTrainPacket_42 era:q_rbc ) ;
+              sh:hasValue true ]
+          ) ]
+    ) ;
+    .
+
+rules:EUG190-DEF-06-RoleLevelOrder
+    a sh:NodeShape ;
+    rdfs:label "EUG190-DEF-06: balise group giving a level order (LTA, LTC or LTO)"@en ;
+    sh:or (
+        [ sh:path era:bgFunction ; sh:hasValue bgf:levelTransitionAnnouncement ]
+        [ sh:path era:bgFunction ; sh:hasValue bgf:levelTransitionCancellation ]
+        [ sh:and (
+            [ sh:path era:bgFunction ; sh:hasValue bgf:levelTransitionOrder ]
+            [ sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+                        era:trackToTrainPacket era:trackToTrainPacket_41 ) ;
+              sh:qualifiedValueShape [ sh:path era:m_leveltr ; sh:hasValue lvl:30 ] ;
+              sh:qualifiedMinCount 1 ]
+          ) ]
+        [ sh:and (
+            [ sh:path era:bgFunction ; sh:hasValue bgf:border ]
+            [ sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+                        era:trackToTrainPacket era:trackToTrainPacket_41 ) ;
+              sh:qualifiedValueShape [
+                  sh:and (
+                      [ sh:path era:m_leveltr ; sh:hasValue lvl:30 ]
+                      [ sh:path era:d_leveltr ; sh:minCount 1 ; sh:maxInclusive 1.0 ]
+                  )
+              ] ;
+              sh:qualifiedMinCount 1 ]
+          ) ]
+    ) ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-01  At least two balises per group in the approach area
+#
+#  Every balise group with an approach-area role (NR, SE, ST, LTA, LTC, LTO,
+#  REF, or a sessionManagement group) has at least two distinct balises in
+#  era:balises.
+#
+################################################################################
+
+rules:EUG190-GEN-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-01 At least two balises per group in the approach area"@en ;
+    era:additionalInfo "The rule applies to every balise group whose era:bgFunction is networkRegistration, sessionEstablishment, sessionTermination, sessionManagement, levelTransitionAnnouncement, levelTransitionCancellation, levelTransitionOrder or reference. A balise listed twice in era:balises counts once."@en ;
+    era:additionalInfo "Die Regel gilt für jede Balisengruppe, deren era:bgFunction networkRegistration, sessionEstablishment, sessionTermination, sessionManagement, levelTransitionAnnouncement, levelTransitionCancellation, levelTransitionOrder oder reference ist. Eine in era:balises doppelt aufgeführte Balise zählt einmal."@de ;
+    era:additionalInfo "La règle s'applique à tout groupe de balises dont la era:bgFunction est networkRegistration, sessionEstablishment, sessionTermination, sessionManagement, levelTransitionAnnouncement, levelTransitionCancellation, levelTransitionOrder ou reference. Une balise citée deux fois dans era:balises compte une fois."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-01: this balise group takes part in the level transition to level 2 (function {?function}) but has fewer than two balises. A balise group in the ETCS approach area must consist of at least two balises, so that its orientation is known without the RBC assigning a coordinate system. Add a second balise to era:balises. Reference: EUG 19E190 v4- §5.5.1.1."@en ;
+        sh:message "EUG190-GEN-01: diese Balisengruppe wirkt beim Levelübergang nach Level 2 mit (Funktion {?function}), hat aber weniger als zwei Balisen. Eine Balisengruppe im ETCS-Annäherungsbereich muss aus mindestens zwei Balisen bestehen, damit ihre Orientierung ohne Koordinatensystem-Zuweisung durch das RBC bekannt ist. Eine zweite Balise in era:balises ergänzen. Referenz: EUG 19E190 v4- §5.5.1.1."@de ;
+        sh:message "EUG190-GEN-01 : ce groupe de balises participe à la transition vers le niveau 2 (fonction {?function}) mais compte moins de deux balises. Un groupe de balises de la zone d'approche ETCS doit comporter au moins deux balises, afin que son orientation soit connue sans attribution d'un système de coordonnées par le RBC. Ajoutez une deuxième balise dans era:balises. Référence : EUG 19E190 v4- §5.5.1.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?function
+            WHERE {
+                {
+                    $this era:bgFunction ?value .
+                    FILTER ( ?value IN ( bgf:networkRegistration, bgf:sessionEstablishment,
+                                         bgf:sessionManagement, bgf:sessionTermination,
+                                         bgf:levelTransitionAnnouncement, bgf:levelTransitionCancellation,
+                                         bgf:levelTransitionOrder, bgf:reference ) )
+                }
+                UNION
+                {
+                    $this era:bgFunction ?value .
+                    FILTER ( ?value = bgf:border )
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                    ?p41 era:m_leveltr lvl:30 ;
+                         era:d_leveltr ?d .
+                    FILTER ( ?d <= 1.0 )
+                }
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first ?b1 .
+                    $this era:balises/rdf:rest*/rdf:first ?b2 .
+                    FILTER ( ?b1 != ?b2 )
+                }
+                BIND ( STRAFTER(STR(?value), "balise-group-function/") AS ?function )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-02  Groups used as LRBG are marked linked
+#
+#  A balise group with the SE, LTA or REF role has era:q_link = true.
+#
+################################################################################
+
+rules:EUG190-GEN-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-02 Groups used as LRBG are marked linked"@en ;
+    sh:severity sh:Violation ;
+    sh:or (
+        [ sh:not rules:EUG190-DEF-06-RoleLRBG ]
+        [ sh:path era:q_link ; sh:hasValue true ]
+    ) ;
+    sh:message "EUG190-GEN-02: this balise group is used by the RBC as reference location in position reports (role SE, LTA or REF), so it must be marked as linked: set era:q_link = true. Otherwise the train may report as LRBG a group the RBC does not know. References: EUG 19E190 v4- §5.5.1.2, §5.2.2.3 (SE), §5.3.3.3 and §5.3.3.4 (LTA), §5.4.5.2 (REF)."@en ;
+    sh:message "EUG190-GEN-02: diese Balisengruppe dient dem RBC als Bezugsort in Positionsmeldungen (Rolle SE, LTA oder REF) und muss daher als verlinkt gekennzeichnet sein: era:q_link = true setzen. Sonst kann der Zug eine dem RBC unbekannte Gruppe als LRBG melden. Referenzen: EUG 19E190 v4- §5.5.1.2, §5.2.2.3 (SE), §5.3.3.3 und §5.3.3.4 (LTA), §5.4.5.2 (REF)."@de ;
+    sh:message "EUG190-GEN-02 : ce groupe de balises sert de référence au RBC dans les rapports de position (rôle SE, LTA ou REF) ; il doit donc être déclaré lié : mettez era:q_link = true. Sinon le train peut annoncer comme LRBG un groupe inconnu du RBC. Références : EUG 19E190 v4- §5.5.1.2, §5.2.2.3 (SE), §5.3.3.3 et §5.3.3.4 (LTA), §5.4.5.2 (REF)."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-04  Packets 42 and 45 not combined in one group
+#
+################################################################################
+
+rules:EUG190-GEN-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-04 Packets 42 and 45 not combined in one group"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-04: this balise group carries both packet 42 (session management) and packet 45 (radio network registration). It is recommended not to combine them in one group, because trains that do not implement CR1312 may then fail to register to the radio network. Put the network registration and the session order in separate balise groups. Reference: EUG 19E190 v4- §5.5.1.4."@en ;
+        sh:message "EUG190-GEN-04: diese Balisengruppe enthält sowohl Paket 42 (Sitzungsverwaltung) als auch Paket 45 (Funknetzanmeldung). Es wird empfohlen, beide nicht in einer Gruppe zu kombinieren, da Züge ohne CR1312 sich sonst unter Umständen nicht im Funknetz anmelden. Funknetzanmeldung und Sitzungsauftrag auf getrennte Balisengruppen verteilen. Referenz: EUG 19E190 v4- §5.5.1.4."@de ;
+        sh:message "EUG190-GEN-04 : ce groupe de balises contient à la fois le paquet 42 (gestion de session) et le paquet 45 (enregistrement au réseau radio). Il est recommandé de ne pas les combiner dans un même groupe, car les trains sans CR1312 risquent alors de ne pas s'enregistrer au réseau radio. Placez l'enregistrement réseau et l'ordre de session dans des groupes distincts. Référence : EUG 19E190 v4- §5.5.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42 ?p42 .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?p45 .
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-04: this balise group declares both networkRegistration and the session function {?function}. It is recommended not to combine radio network registration and session management in one group, because trains that do not implement CR1312 may then fail to register to the radio network. Use separate balise groups. Reference: EUG 19E190 v4- §5.5.1.4."@en ;
+        sh:message "EUG190-GEN-04: diese Balisengruppe deklariert sowohl networkRegistration als auch die Sitzungsfunktion {?function}. Es wird empfohlen, Funknetzanmeldung und Sitzungsverwaltung nicht in einer Gruppe zu kombinieren, da Züge ohne CR1312 sich sonst unter Umständen nicht im Funknetz anmelden. Getrennte Balisengruppen verwenden. Referenz: EUG 19E190 v4- §5.5.1.4."@de ;
+        sh:message "EUG190-GEN-04 : ce groupe de balises déclare à la fois networkRegistration et la fonction de session {?function}. Il est recommandé de ne pas combiner l'enregistrement au réseau radio et la gestion de session dans un même groupe, car les trains sans CR1312 risquent alors de ne pas s'enregistrer au réseau radio. Utilisez des groupes distincts. Référence : EUG 19E190 v4- §5.5.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?function
+            WHERE {
+                $this era:bgFunction bgf:networkRegistration .
+                $this era:bgFunction ?value .
+                FILTER ( ?value IN ( bgf:sessionEstablishment, bgf:sessionTermination, bgf:sessionManagement ) )
+                BIND ( STRAFTER(STR(?value), "balise-group-function/") AS ?function )
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42 ?x42 .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?x45 .
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-05  Q_SLEEPSESSION = 1 for every session termination
+#
+#  Every packet 42 with era:q_rbc = false in a balise group has
+#  era:q_sleepsession = true.
+#
+################################################################################
+
+rules:EUG190-GEN-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-05 Q_SLEEPSESSION = 1 for every session termination"@en ;
+    sh:property rules:EUG190-GEN-05-Packet42 ;
+    .
+
+rules:EUG190-GEN-05-Packet42
+    a sh:PropertyShape ;
+    rdfs:label "EUG190-GEN-05 packet 42 of a balise group"@en ;
+    sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+              era:trackToTrainPacket era:trackToTrainPacket_42 ) ;
+    sh:or (
+        [ sh:path era:q_rbc ; sh:hasValue true ]
+        [ sh:path era:q_sleepsession ; sh:hasValue true ]
+    ) ;
+    sh:severity sh:Warning ;
+    sh:message "EUG190-GEN-05: this balise group carries a packet 42 that orders the termination of the communication session (era:q_rbc = false) without era:q_sleepsession = true. It is recommended to include Q_SLEEPSESSION = 1, so that a sleeping unit also terminates its session (mitigation for CR1311, ERA/OPI/2020-2). Set era:q_sleepsession = true in that packet 42. Reference: EUG 19E190 v4- §3.3.1.9.1."@en ;
+    sh:message "EUG190-GEN-05: diese Balisengruppe enthält ein Paket 42, das die Beendigung der Kommunikationssitzung anordnet (era:q_rbc = false), ohne era:q_sleepsession = true. Es wird empfohlen, Q_SLEEPSESSION = 1 aufzunehmen, damit auch ein schlafendes Fahrzeug seine Sitzung beendet (Maßnahme zu CR1311, ERA/OPI/2020-2). In diesem Paket 42 era:q_sleepsession = true setzen. Referenz: EUG 19E190 v4- §3.3.1.9.1."@de ;
+    sh:message "EUG190-GEN-05 : ce groupe de balises contient un paquet 42 qui ordonne la fin de la session de communication (era:q_rbc = false) sans era:q_sleepsession = true. Il est recommandé d'inclure Q_SLEEPSESSION = 1, afin qu'une unité en sommeil termine aussi sa session (mesure pour le CR1311, ERA/OPI/2020-2). Mettez era:q_sleepsession = true dans ce paquet 42. Référence : EUG 19E190 v4- §3.3.1.9.1."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-06  Switchable groups only for a defined purpose
+#
+#  A switchable balise group with an approach-area role is accepted when it is
+#  an SE (route-dependent alternative), an LTA (LTA1), or carries packet 90.
+#  Switchable NR, ST and LTO groups are reported by EUG190-NR-04,
+#  EUG190-SE-04-a and EUG190-LTO-02 and are not reported again here.
+#
+################################################################################
+
+rules:EUG190-GEN-06
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-06 Switchable groups only for a defined purpose"@en ;
+    era:additionalInfo "A group is switchable when at least one of its balises has era:fixed = false."@en ;
+    era:additionalInfo "Eine Gruppe ist schaltbar, sobald mindestens eine ihrer Balisen era:fixed = false hat."@de ;
+    era:additionalInfo "Un groupe est commutable dès qu'au moins une de ses balises a era:fixed = false."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-06: this balise group (function {?function}) is switchable: at least one of its balises has era:fixed = false. In the ETCS approach area balises are fixed unless they are switchable for a well-defined purpose: a session establishment group using the route-dependent alternative, a switchable level transition announcement (LTA1), or a group carrying packet 90. Make the balises fixed, or document the purpose. References: EUG 19E190 v4- §4.2.12.1, §4.2.12.2, §4.2.12.2.1."@en ;
+        sh:message "EUG190-GEN-06: diese Balisengruppe (Funktion {?function}) ist schaltbar: mindestens eine ihrer Balisen hat era:fixed = false. Im ETCS-Annäherungsbereich sind Balisen fest, sofern sie nicht für einen klar definierten Zweck schaltbar sind: eine Gruppe für den Sitzungsaufbau in der fahrstraßenabhängigen Variante, eine schaltbare Levelübergangsankündigung (LTA1) oder eine Gruppe mit Paket 90. Balisen fest ausführen oder den Zweck dokumentieren. Referenzen: EUG 19E190 v4- §4.2.12.1, §4.2.12.2, §4.2.12.2.1."@de ;
+        sh:message "EUG190-GEN-06 : ce groupe de balises (fonction {?function}) est commutable : au moins une de ses balises a era:fixed = false. Dans la zone d'approche ETCS, les balises sont fixes sauf si elles sont commutables pour un objectif bien défini : un groupe d'établissement de session selon la variante dépendante de l'itinéraire, une annonce de transition commutable (LTA1), ou un groupe portant le paquet 90. Rendez les balises fixes, ou documentez l'objectif. Références : EUG 19E190 v4- §4.2.12.1, §4.2.12.2, §4.2.12.2.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?function
+            WHERE {
+                $this era:bgFunction ?value .
+                FILTER ( ?value IN ( bgf:sessionManagement, bgf:levelTransitionCancellation, bgf:reference ) )
+                BIND ( STRAFTER(STR(?value), "balise-group-function/") AS ?function )
+                $this era:balises/rdf:rest*/rdf:first/era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+
+                # accepted purposes: SE, LTA1, packet 90
+                FILTER NOT EXISTS {
+                    { $this era:bgFunction bgf:sessionEstablishment }
+                    UNION
+                    {
+                        $this era:bgFunction bgf:sessionManagement .
+                        $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?qSe .
+                        FILTER ( ?qSe = true )
+                    }
+                    UNION
+                    { $this era:bgFunction bgf:levelTransitionAnnouncement }
+                    UNION
+                    { $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_90 ?p90 }
+                }
+
+                # reported by EUG190-NR-04, EUG190-SE-04-a and EUG190-LTO-02
+                FILTER NOT EXISTS {
+                    { $this era:bgFunction bgf:networkRegistration }
+                    UNION
+                    { $this era:bgFunction bgf:sessionTermination }
+                    UNION
+                    {
+                        $this era:bgFunction bgf:sessionManagement .
+                        $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?qSt .
+                        FILTER ( ?qSt = false )
+                    }
+                    UNION
+                    {
+                        $this era:bgFunction bgf:levelTransitionOrder .
+                        $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr lvl:30 .
+                    }
+                    UNION
+                    {
+                        $this era:bgFunction bgf:border .
+                        $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?b41 .
+                        ?b41 era:m_leveltr lvl:30 ;
+                             era:d_leveltr ?bd .
+                        FILTER ( ?bd <= 1.0 )
+                    }
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-07  Level orders are valid in one direction only
+#
+#  A balise group with the LTA, LTC or LTO role does not have
+#  era:linkOrientationDirection = both (orientations/02).
+#
+################################################################################
+
+rules:EUG190-GEN-07
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-07 Level orders are valid in one direction only"@en ;
+    sh:severity sh:Warning ;
+    sh:or (
+        [ sh:not rules:EUG190-DEF-06-RoleLevelOrder ]
+        [ sh:path era:linkOrientationDirection ; sh:in ( orient:00 orient:01 ) ]
+    ) ;
+    sh:message "EUG190-GEN-07: this balise group gives a level order (role LTA, LTC or LTO) but is valid in both directions (era:linkOrientationDirection = both). Level transition information is valid only in the running direction towards the ETCS border; valid in both directions, it would also act on trains leaving the level 2 area. Set era:linkOrientationDirection to the running direction (same or opposite). References: EUG 19E190 v4- §3.3.1.3, §4.2.6.1."@en ;
+    sh:message "EUG190-GEN-07: diese Balisengruppe erteilt einen Levelauftrag (Rolle LTA, LTC oder LTO), gilt aber in beiden Richtungen (era:linkOrientationDirection = both). Levelübergangsinformationen gelten nur in Fahrtrichtung zur ETCS-Grenze; in beiden Richtungen gültig, wirkten sie auch auf Züge, die den Level-2-Bereich verlassen. era:linkOrientationDirection auf die Fahrtrichtung setzen (same oder opposite). Referenzen: EUG 19E190 v4- §3.3.1.3, §4.2.6.1."@de ;
+    sh:message "EUG190-GEN-07 : ce groupe de balises donne un ordre de niveau (rôle LTA, LTC ou LTO) mais est valable dans les deux sens (era:linkOrientationDirection = both). Les informations de transition de niveau ne valent que dans le sens de marche vers la frontière ETCS ; valables dans les deux sens, elles agiraient aussi sur les trains qui quittent la zone de niveau 2. Réglez era:linkOrientationDirection sur le sens de marche (same ou opposite). Références : EUG 19E190 v4- §3.3.1.3, §4.2.6.1."@fr ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-08-a  Every declared function is backed by its packet
+#
+#    networkRegistration          packet 45
+#    sessionEstablishment         packet 42 with q_rbc = true
+#    sessionTermination           packet 42 with q_rbc = false
+#    sessionManagement            packet 42
+#    levelTransitionAnnouncement  packet 41 announcing level 2
+#    levelTransitionOrder         packet 41
+#    levelTransitionCancellation  packet 41 ordering a level other than level 2
+#
+################################################################################
+
+rules:EUG190-GEN-08-a
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-08 (a) Declared functions are backed by their packets"@en ;
+    era:additionalInfo "A packet counts when any balise of the group carries it. \"Announcing level 2\" means that the top-level era:m_leveltr of packet 41, the level of highest priority, is level 2."@en ;
+    era:additionalInfo "Ein Paket zählt, sobald eine beliebige Balise der Gruppe es enthält. \"Level 2 ankündigen\" bedeutet, dass das oberste era:m_leveltr von Paket 41, der Level mit der höchsten Priorität, Level 2 ist."@de ;
+    era:additionalInfo "Un paquet compte dès qu'une balise quelconque du groupe le porte. « Annoncer le niveau 2 » signifie que le era:m_leveltr de premier niveau du paquet 41, le niveau de plus haute priorité, est le niveau 2."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function networkRegistration but none of its balises carries packet 45 (radio network registration). A declared role without its order has no effect on the train. Add packet 45, or remove the function. References: EUG 19E190 v4- Table 1, Table 2, §3.3.1.4."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion networkRegistration, aber keine ihrer Balisen enthält Paket 45 (Funknetzanmeldung). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Paket 45 ergänzen oder die Funktion entfernen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 2, §3.3.1.4."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction networkRegistration mais aucune de ses balises ne porte le paquet 45 (enregistrement au réseau radio). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez le paquet 45 ou retirez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 2, §3.3.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:networkRegistration .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?p .
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function sessionEstablishment but none of its balises carries a packet 42 with era:q_rbc = true (establish session). A declared role without its order has no effect on the train. Add the establishing packet 42, or correct the function. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.5."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion sessionEstablishment, aber keine ihrer Balisen enthält ein Paket 42 mit era:q_rbc = true (Sitzung aufbauen). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Das Paket 42 für den Sitzungsaufbau ergänzen oder die Funktion korrigieren. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.5."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction sessionEstablishment mais aucune de ses balises ne porte de paquet 42 avec era:q_rbc = true (établir la session). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez le paquet 42 d'établissement ou corrigez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.5."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:sessionEstablishment .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                    FILTER ( ?q = true )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function sessionTermination but none of its balises carries a packet 42 with era:q_rbc = false (terminate session). A declared role without its order has no effect on the train. Add the terminating packet 42, or correct the function. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.6."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion sessionTermination, aber keine ihrer Balisen enthält ein Paket 42 mit era:q_rbc = false (Sitzung beenden). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Das Paket 42 für die Sitzungsbeendigung ergänzen oder die Funktion korrigieren. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.6."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction sessionTermination mais aucune de ses balises ne porte de paquet 42 avec era:q_rbc = false (terminer la session). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez le paquet 42 de fin de session ou corrigez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:sessionTermination .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                    FILTER ( ?q = false )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function sessionManagement but none of its balises carries packet 42 (session management). A declared role without its order has no effect on the train. Add packet 42, or remove the function. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.5, §3.3.1.6."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion sessionManagement, aber keine ihrer Balisen enthält Paket 42 (Sitzungsverwaltung). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Paket 42 ergänzen oder die Funktion entfernen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.5, §3.3.1.6."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction sessionManagement mais aucune de ses balises ne porte le paquet 42 (gestion de session). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez le paquet 42 ou retirez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.5, §3.3.1.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:sessionManagement .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42 ?p .
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function levelTransitionAnnouncement but none of its balises carries a packet 41 announcing level 2 (top-level era:m_leveltr = level 2). A declared role without its order has no effect on the train. Add packet 41 announcing level 2, or declare reference instead if the RBC gives the announcement. References: EUG 19E190 v4- Table 1, Table 4, §3.3.1.7."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion levelTransitionAnnouncement, aber keine ihrer Balisen enthält ein Paket 41, das Level 2 ankündigt (oberstes era:m_leveltr = Level 2). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Paket 41 mit Level 2 ergänzen, oder stattdessen reference deklarieren, wenn das RBC die Ankündigung gibt. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 4, §3.3.1.7."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction levelTransitionAnnouncement mais aucune de ses balises ne porte de paquet 41 annonçant le niveau 2 (era:m_leveltr de premier rang = niveau 2). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez un paquet 41 annonçant le niveau 2, ou déclarez reference si l'annonce est donnée par le RBC. Références : EUG 19E190 v4- Tableau 1, Tableau 4, §3.3.1.7."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionAnnouncement .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr lvl:30 .
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function levelTransitionOrder but none of its balises carries packet 41 (level transition order). A declared role without its order has no effect on the train. Add packet 41, or remove the function. References: EUG 19E190 v4- Table 1, Table 5, §3.3.1.9."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion levelTransitionOrder, aber keine ihrer Balisen enthält Paket 41 (Levelübergangsauftrag). Eine deklarierte Rolle ohne den zugehörigen Auftrag wirkt nicht auf den Zug. Paket 41 ergänzen oder die Funktion entfernen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 5, §3.3.1.9."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction levelTransitionOrder mais aucune de ses balises ne porte le paquet 41 (ordre de transition de niveau). Un rôle déclaré sans son ordre n'a aucun effet sur le train. Ajoutez le paquet 41 ou retirez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 5, §3.3.1.9."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionOrder .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p .
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group declares the function levelTransitionCancellation but none of its balises carries a packet 41 ordering a level other than level 2. A cancellation orders the level of the diverging track, which is not level 2; without that order it has no effect on the train. Add packet 41 with the level of the diverging track (for example level NTC), or correct the function. References: EUG 19E190 v4- Table 1, Table 4, §3.3.1.8."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe deklariert die Funktion levelTransitionCancellation, aber keine ihrer Balisen enthält ein Paket 41, das einen anderen Level als Level 2 anordnet. Eine Annullierung ordnet den Level des abzweigenden Gleises an, der nicht Level 2 ist; ohne diesen Auftrag wirkt sie nicht auf den Zug. Paket 41 mit dem Level des abzweigenden Gleises ergänzen (zum Beispiel Level NTC) oder die Funktion korrigieren. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 4, §3.3.1.8."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises déclare la fonction levelTransitionCancellation mais aucune de ses balises ne porte de paquet 41 ordonnant un niveau autre que le niveau 2. Une annulation ordonne le niveau de la voie déviée, qui n'est pas le niveau 2 ; sans cet ordre elle n'a aucun effet sur le train. Ajoutez un paquet 41 avec le niveau de la voie déviée (par exemple niveau NTC) ou corrigez la fonction. Références : EUG 19E190 v4- Tableau 1, Tableau 4, §3.3.1.8."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionCancellation .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr ?m .
+                    FILTER ( ?m != lvl:30 )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-GEN-08-b  Every group carrying one of these packets declares a
+#                   matching function
+#
+#    packet 45                    networkRegistration
+#    packet 42, q_rbc = true      sessionEstablishment or sessionManagement
+#    packet 42, q_rbc = false     sessionTermination or sessionManagement
+#    packet 41                    levelTransitionAnnouncement,
+#                                 levelTransitionOrder,
+#                                 levelTransitionCancellation or border
+#
+################################################################################
+
+rules:EUG190-GEN-08-b
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-GEN-08 (b) Packets are matched by a declared function"@en ;
+    era:additionalInfo "Function border is also accepted for packet 41, because a border group can order any level transition."@en ;
+    era:additionalInfo "Für Paket 41 wird auch die Funktion border akzeptiert, da eine Grenzgruppe jeden Levelwechsel anordnen kann."@de ;
+    era:additionalInfo "Pour le paquet 41, la fonction border est aussi acceptée, car un groupe de frontière peut ordonner toute transition de niveau."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group carries packet 45 (radio network registration) but does not declare the function networkRegistration. The order still works on board, but the engineering rules cannot see the group's role. Add networkRegistration to era:bgFunction. References: EUG 19E190 v4- Table 1, Table 2, §3.3.1.4."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe enthält Paket 45 (Funknetzanmeldung), deklariert aber nicht die Funktion networkRegistration. Der Auftrag wirkt an Bord trotzdem, aber die Projektierungsregeln erkennen die Rolle der Gruppe nicht. networkRegistration in era:bgFunction ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 2, §3.3.1.4."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises porte le paquet 45 (enregistrement au réseau radio) mais ne déclare pas la fonction networkRegistration. L'ordre agit quand même à bord, mais les règles d'ingénierie ne voient pas le rôle du groupe. Ajoutez networkRegistration à era:bgFunction. Références : EUG 19E190 v4- Tableau 1, Tableau 2, §3.3.1.4."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?p .
+                FILTER NOT EXISTS { $this era:bgFunction bgf:networkRegistration }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group carries a packet 42 with era:q_rbc = true (establish session) but declares neither sessionEstablishment nor sessionManagement. The order still works on board, but the engineering rules cannot see the group's role. Add sessionEstablishment to era:bgFunction. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.5."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe enthält ein Paket 42 mit era:q_rbc = true (Sitzung aufbauen), deklariert aber weder sessionEstablishment noch sessionManagement. Der Auftrag wirkt an Bord trotzdem, aber die Projektierungsregeln erkennen die Rolle der Gruppe nicht. sessionEstablishment in era:bgFunction ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.5."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises porte un paquet 42 avec era:q_rbc = true (établir la session) mais ne déclare ni sessionEstablishment ni sessionManagement. L'ordre agit quand même à bord, mais les règles d'ingénierie ne voient pas le rôle du groupe. Ajoutez sessionEstablishment à era:bgFunction. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.5."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                FILTER ( ?q = true )
+                FILTER NOT EXISTS {
+                    $this era:bgFunction ?f .
+                    FILTER ( ?f IN ( bgf:sessionEstablishment, bgf:sessionManagement ) )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group carries a packet 42 with era:q_rbc = false (terminate session) but declares neither sessionTermination nor sessionManagement. The order still works on board, but the engineering rules cannot see the group's role. Add sessionTermination to era:bgFunction. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.6."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe enthält ein Paket 42 mit era:q_rbc = false (Sitzung beenden), deklariert aber weder sessionTermination noch sessionManagement. Der Auftrag wirkt an Bord trotzdem, aber die Projektierungsregeln erkennen die Rolle der Gruppe nicht. sessionTermination in era:bgFunction ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.6."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises porte un paquet 42 avec era:q_rbc = false (terminer la session) mais ne déclare ni sessionTermination ni sessionManagement. L'ordre agit quand même à bord, mais les règles d'ingénierie ne voient pas le rôle du groupe. Ajoutez sessionTermination à era:bgFunction. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                FILTER ( ?q = false )
+                FILTER NOT EXISTS {
+                    $this era:bgFunction ?f .
+                    FILTER ( ?f IN ( bgf:sessionTermination, bgf:sessionManagement ) )
+                }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-GEN-08: this balise group carries packet 41 (level transition order) but declares none of levelTransitionAnnouncement, levelTransitionOrder, levelTransitionCancellation or border. The order still works on board, but the engineering rules cannot see the group's role. Add the matching level function to era:bgFunction. References: EUG 19E190 v4- Table 1, Tables 4 and 5, §3.3.1.7 to §3.3.1.9."@en ;
+        sh:message "EUG190-GEN-08: diese Balisengruppe enthält Paket 41 (Levelübergangsauftrag), deklariert aber keine der Funktionen levelTransitionAnnouncement, levelTransitionOrder, levelTransitionCancellation oder border. Der Auftrag wirkt an Bord trotzdem, aber die Projektierungsregeln erkennen die Rolle der Gruppe nicht. Die passende Levelfunktion in era:bgFunction ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabellen 4 und 5, §3.3.1.7 bis §3.3.1.9."@de ;
+        sh:message "EUG190-GEN-08 : ce groupe de balises porte le paquet 41 (ordre de transition de niveau) mais ne déclare aucune des fonctions levelTransitionAnnouncement, levelTransitionOrder, levelTransitionCancellation ou border. L'ordre agit quand même à bord, mais les règles d'ingénierie ne voient pas le rôle du groupe. Ajoutez la fonction de niveau correspondante à era:bgFunction. Références : EUG 19E190 v4- Tableau 1, Tableaux 4 et 5, §3.3.1.7 à §3.3.1.9."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p .
+                FILTER NOT EXISTS {
+                    $this era:bgFunction ?f .
+                    FILTER ( ?f IN ( bgf:levelTransitionAnnouncement, bgf:levelTransitionOrder,
+                                     bgf:levelTransitionCancellation, bgf:border ) )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-NR-04  NR is a fixed balise group
+#
+################################################################################
+
+rules:EUG190-NR-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-NR-04 NR is a fixed balise group"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-NR-04: this radio network registration group (function networkRegistration) is switchable: balise {?value} has era:fixed = false. The network registration group is assumed to be a fixed balise group, so that every train passing it is ordered to register. Use fixed balises (era:fixed = true). References: EUG 19E190 v4- §5.1.2.4, §4.2.12.2."@en ;
+        sh:message "EUG190-NR-04: diese Gruppe für die Funknetzanmeldung (Funktion networkRegistration) ist schaltbar: Balise {?value} hat era:fixed = false. Die Gruppe für die Funknetzanmeldung wird als feste Balisengruppe angenommen, damit jeder vorbeifahrende Zug zur Anmeldung aufgefordert wird. Feste Balisen verwenden (era:fixed = true). Referenzen: EUG 19E190 v4- §5.1.2.4, §4.2.12.2."@de ;
+        sh:message "EUG190-NR-04 : ce groupe d'enregistrement au réseau radio (fonction networkRegistration) est commutable : la balise {?value} a era:fixed = false. Le groupe d'enregistrement réseau est supposé être un groupe de balises fixe, afin que chaque train qui le franchit reçoive l'ordre de s'enregistrer. Utilisez des balises fixes (era:fixed = true). Références : EUG 19E190 v4- §5.1.2.4, §4.2.12.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction bgf:networkRegistration .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?value era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-NR-06  Packet 45 names the GSM-R network
+#
+#  Packet 45 in an NR group has a network type that includes GSM-R
+#  (GSMR or FRMCS_GSMR) and a non-empty era:nid_mn.
+#
+################################################################################
+
+rules:EUG190-NR-06
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-NR-06 Packet 45 names the GSM-R network"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-NR-06: packet 45 of this radio network registration group has network type {?type}, which does not include GSM-R. For the transition to level 2 the group orders registration to the GSM-R network of the RBC. Set era:q_networktype to GSMR or FRMCS_GSMR. References: EUG 19E190 v4- Table 1, Table 2."@en ;
+        sh:message "EUG190-NR-06: Paket 45 dieser Gruppe für die Funknetzanmeldung hat den Netztyp {?type}, der GSM-R nicht einschließt. Für den Übergang nach Level 2 ordnet die Gruppe die Anmeldung im GSM-R-Netz des RBC an. era:q_networktype auf GSMR oder FRMCS_GSMR setzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 2."@de ;
+        sh:message "EUG190-NR-06 : le paquet 45 de ce groupe d'enregistrement au réseau radio a le type de réseau {?type}, qui n'inclut pas le GSM-R. Pour la transition vers le niveau 2, le groupe ordonne l'enregistrement au réseau GSM-R du RBC. Réglez era:q_networktype sur GSMR ou FRMCS_GSMR. Références : EUG 19E190 v4- Tableau 1, Tableau 2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?type
+            WHERE {
+                $this era:bgFunction bgf:networkRegistration .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45/era:q_networktype ?value .
+                FILTER ( ?value NOT IN ( nwt:GSMR, nwt:FRMCS_GSMR ) )
+                BIND ( STRAFTER(STR(?value), "network-type/") AS ?type )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-NR-06: packet 45 of this radio network registration group has no network identity: era:nid_mn is missing or empty. The group must order registration with the identity of the GSM-R network. Fill era:nid_mn with the network identity (NID_MN). References: EUG 19E190 v4- Table 1, Table 2."@en ;
+        sh:message "EUG190-NR-06: Paket 45 dieser Gruppe für die Funknetzanmeldung hat keine Netzkennung: era:nid_mn fehlt oder ist leer. Die Gruppe muss die Anmeldung mit der Kennung des GSM-R-Netzes anordnen. era:nid_mn mit der Netzkennung (NID_MN) füllen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 2."@de ;
+        sh:message "EUG190-NR-06 : le paquet 45 de ce groupe d'enregistrement au réseau radio n'a pas d'identité de réseau : era:nid_mn est absent ou vide. Le groupe doit ordonner l'enregistrement avec l'identité du réseau GSM-R. Renseignez era:nid_mn avec l'identité du réseau (NID_MN). Références : EUG 19E190 v4- Tableau 1, Tableau 2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:networkRegistration .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_45 ?p45 .
+                OPTIONAL { ?p45 era:nid_mn ?mn }
+                FILTER ( !BOUND(?mn) || STRLEN(STR(?mn)) = 0 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-SE-04-a  ST is a fixed group (Warning)
+#  EUG190-SE-04-b  A switchable SE uses the route-dependent alternative (Info)
+#
+################################################################################
+
+rules:EUG190-SE-04-a
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-SE-04 (a) ST is a fixed balise group"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-SE-04: this session termination group (role ST) is switchable: balise {?value} has era:fixed = false. The session termination group is assumed to be a fixed balise group, so that every train leaving the transition towards another track disconnects from the RBC. Use fixed balises (era:fixed = true). References: EUG 19E190 v4- §5.2.2.3, §3.3.1.6, §4.2.12.2."@en ;
+        sh:message "EUG190-SE-04: diese Gruppe für die Sitzungsbeendigung (Rolle ST) ist schaltbar: Balise {?value} hat era:fixed = false. Die Gruppe für die Sitzungsbeendigung wird als feste Balisengruppe angenommen, damit jeder Zug, der vom Übergang auf ein anderes Gleis abzweigt, die Verbindung zum RBC beendet. Feste Balisen verwenden (era:fixed = true). Referenzen: EUG 19E190 v4- §5.2.2.3, §3.3.1.6, §4.2.12.2."@de ;
+        sh:message "EUG190-SE-04 : ce groupe de fin de session (rôle ST) est commutable : la balise {?value} a era:fixed = false. Le groupe de fin de session est supposé être un groupe de balises fixe, afin que chaque train qui quitte la transition vers une autre voie se déconnecte du RBC. Utilisez des balises fixes (era:fixed = true). Références : EUG 19E190 v4- §5.2.2.3, §3.3.1.6, §4.2.12.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                {
+                    $this era:bgFunction bgf:sessionTermination .
+                }
+                UNION
+                {
+                    $this era:bgFunction bgf:sessionManagement .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                    FILTER ( ?q = false )
+                }
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?value era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+            }
+        """ ;
+    ] ;
+    .
+
+rules:EUG190-SE-04-b
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-SE-04 (b) Switchable SE uses the route-dependent alternative"@en ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-SE-04: this session establishment group (role SE) is switchable: balise {?value} has era:fixed = false. A switchable session establishment group is accepted only as the route-dependent alternative, which orders the connection only for routes towards the level 2 area. With this alternative no session termination group is needed on the tracks leading away. Check that the switchable group is intended. References: EUG 19E190 v4- §5.2.4.1, §5.2.2.3, §4.2.12.2."@en ;
+        sh:message "EUG190-SE-04: diese Gruppe für den Sitzungsaufbau (Rolle SE) ist schaltbar: Balise {?value} hat era:fixed = false. Eine schaltbare Gruppe für den Sitzungsaufbau ist nur als fahrstraßenabhängige Variante zulässig, die den Verbindungsaufbau nur für Fahrstraßen in den Level-2-Bereich anordnet. Bei dieser Variante ist auf den abzweigenden Gleisen keine Gruppe für die Sitzungsbeendigung nötig. Prüfen, ob die schaltbare Gruppe beabsichtigt ist. Referenzen: EUG 19E190 v4- §5.2.4.1, §5.2.2.3, §4.2.12.2."@de ;
+        sh:message "EUG190-SE-04 : ce groupe d'établissement de session (rôle SE) est commutable : la balise {?value} a era:fixed = false. Un groupe d'établissement de session commutable n'est admis que selon la variante dépendante de l'itinéraire, qui n'ordonne la connexion que pour les itinéraires vers la zone de niveau 2. Avec cette variante, aucun groupe de fin de session n'est nécessaire sur les voies déviées. Vérifiez que le groupe commutable est voulu. Références : EUG 19E190 v4- §5.2.4.1, §5.2.2.3, §4.2.12.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                {
+                    $this era:bgFunction bgf:sessionEstablishment .
+                }
+                UNION
+                {
+                    $this era:bgFunction bgf:sessionManagement .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                    FILTER ( ?q = true )
+                }
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?value era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-SE-06  SE content: RBC identity and number in packet 42
+#
+#  Every packet 42 with era:q_rbc = true in a group declaring
+#  sessionEstablishment or sessionManagement has era:nid_c, era:nid_rbc and a
+#  non-empty era:rbcPhone.
+#
+################################################################################
+
+rules:EUG190-SE-06
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-SE-06 SE content: RBC identity and number in packet 42"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-SE-06: the packet 42 that orders session establishment (era:q_rbc = true) in this group lacks: {?value}. The order must include the ETCS identity of the RBC (NID_C, NID_RBC) and its telephone number (NID_RADIO), otherwise the train cannot call the RBC that supervises the border. Fill the missing attributes. References: EUG 19E190 v4- Table 1, Table 3, §3.3.1.5."@en ;
+        sh:message "EUG190-SE-06: dem Paket 42, das den Sitzungsaufbau anordnet (era:q_rbc = true), fehlt in dieser Gruppe: {?value}. Der Auftrag muss die ETCS-Kennung des RBC (NID_C, NID_RBC) und seine Rufnummer (NID_RADIO) enthalten, sonst kann der Zug das RBC, das die Grenze überwacht, nicht anrufen. Die fehlenden Attribute ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3, §3.3.1.5."@de ;
+        sh:message "EUG190-SE-06 : dans ce groupe, il manque au paquet 42 qui ordonne l'établissement de session (era:q_rbc = true) : {?value}. L'ordre doit inclure l'identité ETCS du RBC (NID_C, NID_RBC) et son numéro d'appel (NID_RADIO), sinon le train ne peut pas appeler le RBC qui supervise la frontière. Renseignez les attributs manquants. Références : EUG 19E190 v4- Tableau 1, Tableau 3, §3.3.1.5."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction ?f .
+                FILTER ( ?f IN ( bgf:sessionEstablishment, bgf:sessionManagement ) )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42 ?p42 .
+                ?p42 era:q_rbc ?q .
+                FILTER ( ?q = true )
+                OPTIONAL { ?p42 era:nid_c    ?nc }
+                OPTIONAL { ?p42 era:nid_rbc  ?nr }
+                OPTIONAL { ?p42 era:rbcPhone ?ph }
+                BIND ( BOUND(?ph) && STRLEN(STR(?ph)) > 0 AS ?hasPhone )
+                FILTER ( !BOUND(?nc) || !BOUND(?nr) || !?hasPhone )
+                BIND ( CONCAT( IF(BOUND(?nc), "", "era:nid_c, "),
+                               IF(BOUND(?nr), "", "era:nid_rbc, "),
+                               IF(?hasPhone,  "", "era:rbcPhone") ) AS ?missing )
+                BIND ( REPLACE(?missing, ", $", "") AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-SE-07  ST content: RBC identity in packet 42
+#
+#  Every packet 42 with era:q_rbc = false in a group declaring
+#  sessionTermination or sessionManagement has era:nid_c and era:nid_rbc.
+#
+################################################################################
+
+rules:EUG190-SE-07
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-SE-07 ST content: RBC identity in packet 42"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-SE-07: the packet 42 that orders session termination (era:q_rbc = false) in this group lacks: {?value}. The order must name the RBC to disconnect from (NID_C, NID_RBC). Fill the missing attributes. References: EUG 19E190 v4- Table 1, Table 3."@en ;
+        sh:message "EUG190-SE-07: dem Paket 42, das die Sitzungsbeendigung anordnet (era:q_rbc = false), fehlt in dieser Gruppe: {?value}. Der Auftrag muss das RBC benennen, von dem getrennt wird (NID_C, NID_RBC). Die fehlenden Attribute ergänzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 3."@de ;
+        sh:message "EUG190-SE-07 : dans ce groupe, il manque au paquet 42 qui ordonne la fin de session (era:q_rbc = false) : {?value}. L'ordre doit désigner le RBC dont il faut se déconnecter (NID_C, NID_RBC). Renseignez les attributs manquants. Références : EUG 19E190 v4- Tableau 1, Tableau 3."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction ?f .
+                FILTER ( ?f IN ( bgf:sessionTermination, bgf:sessionManagement ) )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42 ?p42 .
+                ?p42 era:q_rbc ?q .
+                FILTER ( ?q = false )
+                OPTIONAL { ?p42 era:nid_c   ?nc }
+                OPTIONAL { ?p42 era:nid_rbc ?nr }
+                FILTER ( !BOUND(?nc) || !BOUND(?nr) )
+                BIND ( CONCAT( IF(BOUND(?nc), "", "era:nid_c, "),
+                               IF(BOUND(?nr), "", "era:nid_rbc") ) AS ?missing )
+                BIND ( REPLACE(?missing, ", $", "") AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-05  LTA1 carries packets 41 and 90
+#
+#  A switchable group with function levelTransitionAnnouncement carries
+#  packet 90.
+#
+################################################################################
+
+rules:EUG190-ANN-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-05 LTA1 carries packets 41 and 90"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-05: this level transition announcement group is switchable (LTA1, balise {?value} has era:fixed = false) but carries no packet 90. In solution 2 the switchable LTA1 carries packet 41 and packet 90; without packet 90 the on-board does not send the MA request that names the balise group at the border. Add packet 90 to the switchable balise. References: EUG 19E190 v4- Table 4 (solution 2), §5.3.3.4 to §5.3.3.6."@en ;
+        sh:message "EUG190-ANN-05: diese Gruppe für die Levelübergangsankündigung ist schaltbar (LTA1, Balise {?value} hat era:fixed = false), enthält aber kein Paket 90. In Lösung 2 enthält die schaltbare LTA1 Paket 41 und Paket 90; ohne Paket 90 sendet das Fahrzeuggerät keine MA-Anforderung, die die Balisengruppe an der Grenze benennt. Paket 90 in der schaltbaren Balise ergänzen. Referenzen: EUG 19E190 v4- Tabelle 4 (Lösung 2), §5.3.3.4 bis §5.3.3.6."@de ;
+        sh:message "EUG190-ANN-05 : ce groupe d'annonce de transition de niveau est commutable (LTA1, la balise {?value} a era:fixed = false) mais ne porte pas de paquet 90. Dans la solution 2, la LTA1 commutable porte le paquet 41 et le paquet 90 ; sans paquet 90, le bord n'envoie pas la demande de MA qui désigne le groupe de balises à la frontière. Ajoutez le paquet 90 dans la balise commutable. Références : EUG 19E190 v4- Tableau 4 (solution 2), §5.3.3.4 à §5.3.3.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionAnnouncement .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?value era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_90 ?p90 .
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-07  Announcement in rear of the acknowledgement window
+#
+#  For every packet 41 announcing level 2 in an LTA:
+#      d_leveltr >= l_ackleveltr + v / 3.6 * T1,   T1 = 1.5 s
+#  v is the applicable line speed at the LTA (EUG190-DEF-09): the governing
+#  era:StaticSpeedLimit at the position of the balise with era:n_pig = 0, in
+#  the profile of the group's direction (era:oppositeDirProfile falls back to
+#  era:sameDirProfile when absent), taking the larger of era:speed and every
+#  era:absolutePositiveSpeed. A missing era:l_ackleveltr counts as 0 m.
+#  No result is raised when the LinearElement has no speed profile.
+#
+################################################################################
+
+rules:EUG190-ANN-07
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-07 Announcement in rear of the acknowledgement window"@en ;
+    era:additionalInfo "v is read at the balise with era:n_pig = 0, from the governing era:StaticSpeedLimit of the profile for the group's direction (era:sameDirProfile when era:oppositeDirProfile is absent), taking the larger of era:speed and every era:absolutePositiveSpeed. A missing era:l_ackleveltr counts as 0 m."@en ;
+    era:additionalInfo "v wird an der Balise mit era:n_pig = 0 aus der maßgebenden era:StaticSpeedLimit des Profils der Gruppenrichtung gelesen (era:sameDirProfile, wenn era:oppositeDirProfile fehlt); es gilt der größere Wert aus era:speed und jeder era:absolutePositiveSpeed. Ein fehlendes era:l_ackleveltr zählt als 0 m."@de ;
+    era:additionalInfo "v est lue à la balise de era:n_pig = 0, dans la era:StaticSpeedLimit déterminante du profil de la direction du groupe (era:sameDirProfile en l'absence de era:oppositeDirProfile), en retenant la plus grande valeur entre era:speed et chaque era:absolutePositiveSpeed. Un era:l_ackleveltr absent compte pour 0 m."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-07: packet 41 of this level transition announcement group announces level 2 at d_leveltr = {?value} m, but at the line speed of {?speed} km/h it must be at least {?required} m: the acknowledgement distance (l_ackleveltr = {?lack} m) plus the distance run during the on-board processing time T1 = 1.5 s. The announcement must be transmitted in rear of the acknowledgement window, including the processing time. Increase d_leveltr, reduce l_ackleveltr, or move the group further in rear. References: EUG 19E190 v4- §5.5.3.3, §4.2.7; SUBSET-041 §5.2.1.2."@en ;
+        sh:message "EUG190-ANN-07: Paket 41 dieser Gruppe für die Levelübergangsankündigung kündigt Level 2 bei d_leveltr = {?value} m an, bei der Streckengeschwindigkeit von {?speed} km/h sind aber mindestens {?required} m nötig: die Quittierungsstrecke (l_ackleveltr = {?lack} m) plus die Strecke, die während der Verarbeitungszeit an Bord T1 = 1,5 s zurückgelegt wird. Die Ankündigung muss vor dem Quittierungsfenster übertragen werden, einschließlich der Verarbeitungszeit. d_leveltr erhöhen, l_ackleveltr verringern oder die Gruppe weiter zurück anordnen. Referenzen: EUG 19E190 v4- §5.5.3.3, §4.2.7; SUBSET-041 §5.2.1.2."@de ;
+        sh:message "EUG190-ANN-07 : le paquet 41 de ce groupe d'annonce de transition de niveau annonce le niveau 2 à d_leveltr = {?value} m, mais à la vitesse de ligne de {?speed} km/h il faut au moins {?required} m : la distance d'acquittement (l_ackleveltr = {?lack} m) plus la distance parcourue pendant le temps de traitement à bord T1 = 1,5 s. L'annonce doit être transmise en amont de la fenêtre d'acquittement, temps de traitement compris. Augmentez d_leveltr, réduisez l_ackleveltr ou placez le groupe plus en amont. Références : EUG 19E190 v4- §5.5.3.3, §4.2.7 ; SUBSET-041 §5.2.1.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?speed ?required ?lack
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionAnnouncement .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                ?p41 era:m_leveltr lvl:30 ;
+                     era:d_leveltr ?value .
+                OPTIONAL { ?p41 era:l_ackleveltr ?lackRaw }
+                BIND ( COALESCE(?lackRaw, 0.0) AS ?lack )
+
+                # position of the group: balise with n_pig = 0
+                $this era:balises/rdf:rest*/rdf:first ?b0 .
+                ?b0 era:n_pig ?npig .
+                FILTER ( ?npig = 0 )
+                ?b0 era:topologicalCoordinate ?tc .
+                ?tc era:onLinearElement ?le ;
+                    era:offsetFromOrigin ?x .
+
+                # speed profile for the running direction of the group
+                {
+                    $this era:linkOrientationDirection ?dirS .
+                    FILTER ( ?dirS IN ( orient:00, orient:02 ) )
+                    ?lespS era:linearElement ?le ;
+                           era:sameDirProfile ?sp .
+                }
+                UNION
+                {
+                    $this era:linkOrientationDirection ?dirO .
+                    FILTER ( ?dirO IN ( orient:01, orient:02 ) )
+                    ?lespO era:linearElement ?le ;
+                           era:oppositeDirProfile ?sp .
+                }
+                UNION
+                {
+                    $this era:linkOrientationDirection ?dirF .
+                    FILTER ( ?dirF IN ( orient:01, orient:02 ) )
+                    ?lespF era:linearElement ?le ;
+                           era:sameDirProfile ?sp .
+                    FILTER NOT EXISTS { ?lespF era:oppositeDirProfile ?anyOpp }
+                }
+
+                # governing static speed limit: largest era:pos <= x
+                ?sp era:staticSpeedProfile ?ssl .
+                ?ssl era:pos ?pos .
+                FILTER ( ?pos <= ?x )
+                FILTER NOT EXISTS {
+                    ?sp era:staticSpeedProfile ?ssl2 .
+                    ?ssl2 era:pos ?pos2 .
+                    FILTER ( ?pos2 > ?pos && ?pos2 <= ?x )
+                }
+                { ?ssl era:speed ?speed }
+                UNION
+                { ?ssl era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?speed }
+                FILTER NOT EXISTS {
+                    { ?ssl era:speed ?higher }
+                    UNION
+                    { ?ssl era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?higher }
+                    FILTER ( ?higher > ?speed )
+                }
+
+                BIND ( ROUND( (?lack + ?speed * 1.5 / 3.6) * 10 ) / 10 AS ?required )
+                FILTER ( ?value < ?lack + ?speed * 1.5 / 3.6 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-08  Acknowledgement requested in rear of the border
+#
+#  Every packet 41 announcing level 2 in an LTA has era:l_ackleveltr > 0.
+#
+################################################################################
+
+rules:EUG190-ANN-08
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-08 Acknowledgement requested in rear of the border"@en ;
+    sh:severity sh:Warning ;
+    sh:or (
+        [ sh:not [ sh:path era:bgFunction ; sh:hasValue bgf:levelTransitionAnnouncement ] ]
+        [ sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+                    era:trackToTrainPacket era:trackToTrainPacket_41 ) ;
+          sh:node rules:EUG190-ANN-08-AckRequested ]
+    ) ;
+    sh:message "EUG190-ANN-08: a packet 41 of this level transition announcement group announces level 2 without requesting acknowledgement (era:l_ackleveltr missing or 0 m). It is recommended to request the driver to acknowledge the level transition in rear of the border, which matters for trains without CR1166. Set era:l_ackleveltr to the length of the acknowledgement window in rear of the border. References: EUG 19E190 v4- §5.5.3.5, §5.5.3.6."@en ;
+    sh:message "EUG190-ANN-08: ein Paket 41 dieser Gruppe für die Levelübergangsankündigung kündigt Level 2 an, ohne eine Quittierung anzufordern (era:l_ackleveltr fehlt oder ist 0 m). Es wird empfohlen, den Triebfahrzeugführer den Levelübergang vor der Grenze quittieren zu lassen; das ist für Züge ohne CR1166 von Bedeutung. era:l_ackleveltr auf die Länge des Quittierungsfensters vor der Grenze setzen. Referenzen: EUG 19E190 v4- §5.5.3.5, §5.5.3.6."@de ;
+    sh:message "EUG190-ANN-08 : un paquet 41 de ce groupe d'annonce de transition de niveau annonce le niveau 2 sans demander d'acquittement (era:l_ackleveltr absent ou égal à 0 m). Il est recommandé de demander au conducteur d'acquitter la transition de niveau en amont de la frontière, ce qui importe pour les trains sans CR1166. Réglez era:l_ackleveltr sur la longueur de la fenêtre d'acquittement en amont de la frontière. Références : EUG 19E190 v4- §5.5.3.5, §5.5.3.6."@fr ;
+    .
+
+rules:EUG190-ANN-08-AckRequested
+    a sh:NodeShape ;
+    rdfs:label "EUG190-ANN-08 packet 41 announcing level 2 requests acknowledgement"@en ;
+    sh:or (
+        [ sh:not [ sh:path era:m_leveltr ; sh:hasValue lvl:30 ] ]
+        [ sh:path era:l_ackleveltr ; sh:minCount 1 ; sh:minExclusive 0 ]
+    ) ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-12-a  LTC orders an immediate transition (Violation)
+#  EUG190-ANN-12-b  LTC also orders session termination (Warning)
+#
+################################################################################
+
+rules:EUG190-ANN-12-a
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-12 (a) LTC orders an immediate level transition"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-12: packet 41 of this level transition cancellation group orders the transition at d_leveltr = {?value} m instead of immediately. The cancellation must replace the announced level 2 by the level of the diverging track at once; a delayed order leaves the level 2 announcement active on the diverging track. Set era:d_leveltr = 0. References: EUG 19E190 v4- Table 1, Table 4, §3.3.1.8."@en ;
+        sh:message "EUG190-ANN-12: Paket 41 dieser Gruppe für die Levelübergangsannullierung ordnet den Übergang bei d_leveltr = {?value} m an statt sofort. Die Annullierung muss das angekündigte Level 2 sofort durch den Level des abzweigenden Gleises ersetzen; ein verzögerter Auftrag lässt die Level-2-Ankündigung auf dem abzweigenden Gleis wirksam. era:d_leveltr = 0 setzen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 4, §3.3.1.8."@de ;
+        sh:message "EUG190-ANN-12 : le paquet 41 de ce groupe d'annulation de transition de niveau ordonne la transition à d_leveltr = {?value} m au lieu d'immédiatement. L'annulation doit remplacer aussitôt le niveau 2 annoncé par le niveau de la voie déviée ; un ordre différé laisse l'annonce du niveau 2 active sur la voie déviée. Réglez era:d_leveltr = 0. Références : EUG 19E190 v4- Tableau 1, Tableau 4, §3.3.1.8."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionCancellation .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                ?p41 era:m_leveltr ?m ;
+                     era:d_leveltr ?value .
+                FILTER ( ?m != lvl:30 )
+                FILTER ( ?value > 1.0 )
+            }
+        """ ;
+    ] ;
+    .
+
+rules:EUG190-ANN-12-b
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-12 (b) LTC also orders session termination"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-12: this level transition cancellation group carries no packet 42 with era:q_rbc = false. The cancellation should also order the train to disconnect from the RBC, because the train is routed away from the level 2 area. Add a terminating packet 42 for the same RBC, and declare sessionTermination as a further function. References: EUG 19E190 v4- Table 1, Table 4, §3.3.1.8."@en ;
+        sh:message "EUG190-ANN-12: diese Gruppe für die Levelübergangsannullierung enthält kein Paket 42 mit era:q_rbc = false. Die Annullierung sollte den Zug auch zur Trennung vom RBC auffordern, da er aus dem Level-2-Bereich weggeleitet wird. Ein Paket 42 zur Sitzungsbeendigung für dasselbe RBC ergänzen und sessionTermination als weitere Funktion deklarieren. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 4, §3.3.1.8."@de ;
+        sh:message "EUG190-ANN-12 : ce groupe d'annulation de transition de niveau ne porte pas de paquet 42 avec era:q_rbc = false. L'annulation devrait aussi ordonner au train de se déconnecter du RBC, puisqu'il est dirigé hors de la zone de niveau 2. Ajoutez un paquet 42 de fin de session pour le même RBC et déclarez sessionTermination comme fonction supplémentaire. Références : EUG 19E190 v4- Tableau 1, Tableau 4, §3.3.1.8."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionCancellation .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_42/era:q_rbc ?q .
+                    FILTER ( ?q = false )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-15  Packet 90 only in a switchable group
+#
+################################################################################
+
+rules:EUG190-ANN-15
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-15 Packet 90 only in a switchable group"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-15: this balise group carries packet 90 but all its balises are fixed (no balise with era:fixed = false). Packet 90 tells the RBC that the track ahead is free up to the border, which is true only for the route set at that moment; a fixed group would state it permanently. Put packet 90 in a switchable balise controlled by the interlocking. References: EUG 19E190 v4- §4.2.12.2.1, §4.2.1.4, §5.3.1.6."@en ;
+        sh:message "EUG190-ANN-15: diese Balisengruppe enthält Paket 90, aber alle ihre Balisen sind fest (keine Balise mit era:fixed = false). Paket 90 teilt dem RBC mit, dass das Gleis bis zur Grenze frei ist; das gilt nur für die gerade eingestellte Fahrstraße, eine feste Gruppe würde es dauerhaft behaupten. Paket 90 in eine vom Stellwerk gesteuerte schaltbare Balise legen. Referenzen: EUG 19E190 v4- §4.2.12.2.1, §4.2.1.4, §5.3.1.6."@de ;
+        sh:message "EUG190-ANN-15 : ce groupe de balises porte le paquet 90 mais toutes ses balises sont fixes (aucune balise avec era:fixed = false). Le paquet 90 indique au RBC que la voie est libre jusqu'à la frontière, ce qui ne vaut que pour l'itinéraire établi à ce moment ; un groupe fixe l'affirmerait en permanence. Placez le paquet 90 dans une balise commutable commandée par l'enclenchement. Références : EUG 19E190 v4- §4.2.12.2.1, §4.2.1.4, §5.3.1.6."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_90 ?p90 .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:fixed ?fixed .
+                    FILTER ( ?fixed = false )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-ANN-18  Packet 46 allowing NTC in the reference group
+#
+#  A fixed group with function levelTransitionAnnouncement, or a group with
+#  function reference, carries a packet 46 whose level list contains level NTC.
+#
+################################################################################
+
+rules:EUG190-ANN-18
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-ANN-18 Packet 46 allowing NTC in the reference group"@en ;
+    era:additionalInfo "The levels of packet 46 are its top-level era:m_leveltr and the era:m_leveltr of every era:levelTransitions item. A group is fixed when none of its balises has era:fixed = false."@en ;
+    era:additionalInfo "Die Level von Paket 46 sind sein oberstes era:m_leveltr und das era:m_leveltr jedes Eintrags von era:levelTransitions. Eine Gruppe ist fest, wenn keine ihrer Balisen era:fixed = false hat."@de ;
+    era:additionalInfo "Les niveaux du paquet 46 sont son era:m_leveltr de premier niveau et le era:m_leveltr de chaque élément de era:levelTransitions. Un groupe est fixe si aucune de ses balises n'a era:fixed = false."@fr ;
+    sh:severity sh:Info ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-ANN-18: this reference group in rear of the border (function {?function}) carries no packet 46 whose level list contains level NTC. Adding packet 46 with level NTC can be considered: it prevents the driver from selecting level 2 manually in rear of the border. If starting in level 2 there is allowed, level 2 may be added to the list, and protection in rear of the border is then needed. References: EUG 19E190 v4- §5.3.2.2, §4.2.17.2."@en ;
+        sh:message "EUG190-ANN-18: diese Bezugsgruppe vor der Grenze (Funktion {?function}) enthält kein Paket 46, dessen Levelliste Level NTC enthält. Paket 46 mit Level NTC kann erwogen werden: es verhindert, dass der Triebfahrzeugführer vor der Grenze manuell Level 2 wählt. Ist ein Start in Level 2 dort zulässig, kann Level 2 in die Liste aufgenommen werden; dann ist ein Schutz vor der Grenze nötig. Referenzen: EUG 19E190 v4- §5.3.2.2, §4.2.17.2."@de ;
+        sh:message "EUG190-ANN-18 : ce groupe de référence en amont de la frontière (fonction {?function}) ne porte pas de paquet 46 dont la liste de niveaux contient le niveau NTC. L'ajout d'un paquet 46 avec le niveau NTC peut être envisagé : il empêche le conducteur de sélectionner manuellement le niveau 2 en amont de la frontière. Si un démarrage en niveau 2 y est admis, le niveau 2 peut être ajouté à la liste ; une protection en amont de la frontière est alors nécessaire. Références : EUG 19E190 v4- §5.3.2.2, §4.2.17.2."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value ?function
+            WHERE {
+                {
+                    $this era:bgFunction ?value .
+                    FILTER ( ?value = bgf:levelTransitionAnnouncement )
+                    FILTER NOT EXISTS {
+                        $this era:balises/rdf:rest*/rdf:first/era:fixed ?fixed .
+                        FILTER ( ?fixed = false )
+                    }
+                }
+                UNION
+                {
+                    $this era:bgFunction ?value .
+                    FILTER ( ?value = bgf:reference )
+                }
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+                    { ?p46 era:m_leveltr lvl:60 }
+                    UNION
+                    { ?p46 era:levelTransitions/era:m_leveltr lvl:60 }
+                }
+                BIND ( STRAFTER(STR(?value), "balise-group-function/") AS ?function )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-LTO-02  LTO is a fixed balise group
+#
+################################################################################
+
+rules:EUG190-LTO-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-LTO-02 LTO is a fixed balise group"@en ;
+    era:additionalInfo "An LTO is a group with function levelTransitionOrder whose packet 41 orders level 2, or a group with function border whose packet 41 orders level 2 with era:d_leveltr <= 1 m (EUG190-DEF-06). Other border groups are not checked."@en ;
+    era:additionalInfo "Eine LTO ist eine Gruppe mit der Funktion levelTransitionOrder, deren Paket 41 Level 2 anordnet, oder eine Gruppe mit der Funktion border, deren Paket 41 Level 2 mit era:d_leveltr <= 1 m anordnet (EUG190-DEF-06). Andere Grenzgruppen werden nicht geprüft."@de ;
+    era:additionalInfo "Une LTO est un groupe de fonction levelTransitionOrder dont le paquet 41 ordonne le niveau 2, ou un groupe de fonction border dont le paquet 41 ordonne le niveau 2 avec era:d_leveltr <= 1 m (EUG190-DEF-06). Les autres groupes de frontière ne sont pas vérifiés."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-LTO-02: this level transition order group at the ETCS border (role LTO) is switchable: balise {?value} has era:fixed = false. The LTO balise group is a fixed balise group; the border it defines must not depend on the state of the interlocking. Use fixed balises (era:fixed = true). References: EUG 19E190 v4- §5.4.2.1, §4.2.12.2, Table 5."@en ;
+        sh:message "EUG190-LTO-02: diese Gruppe für den Levelübergangsauftrag an der ETCS-Grenze (Rolle LTO) ist schaltbar: Balise {?value} hat era:fixed = false. Die LTO-Balisengruppe ist eine feste Balisengruppe; die von ihr festgelegte Grenze darf nicht vom Zustand des Stellwerks abhängen. Feste Balisen verwenden (era:fixed = true). Referenzen: EUG 19E190 v4- §5.4.2.1, §4.2.12.2, Tabelle 5."@de ;
+        sh:message "EUG190-LTO-02 : ce groupe d'ordre de transition de niveau à la frontière ETCS (rôle LTO) est commutable : la balise {?value} a era:fixed = false. Le groupe de balises LTO est un groupe fixe ; la frontière qu'il définit ne doit pas dépendre de l'état de l'enclenchement. Utilisez des balises fixes (era:fixed = true). Références : EUG 19E190 v4- §5.4.2.1, §4.2.12.2, Tableau 5."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                {
+                    $this era:bgFunction bgf:levelTransitionOrder .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr lvl:30 .
+                }
+                UNION
+                {
+                    $this era:bgFunction bgf:border .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                    ?p41 era:m_leveltr lvl:30 ;
+                         era:d_leveltr ?d .
+                    FILTER ( ?d <= 1.0 )
+                }
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?value era:fixed ?fixed .
+                FILTER ( ?fixed = false )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-LTO-03  LTO orders an immediate transition
+#
+#  A group with function levelTransitionOrder whose packet 41 announces
+#  level 2 has era:d_leveltr <= 1 m. (A border group with a non-immediate
+#  level 2 order is not an LTO by EUG190-DEF-06.)
+#
+################################################################################
+
+rules:EUG190-LTO-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-LTO-03 LTO orders an immediate transition"@en ;
+    era:additionalInfo "The rule applies to groups with function levelTransitionOrder. A d_leveltr of up to 1 m counts as immediate."@en ;
+    era:additionalInfo "Die Regel gilt für Gruppen mit der Funktion levelTransitionOrder. Ein d_leveltr bis 1 m gilt als sofort."@de ;
+    era:additionalInfo "La règle s'applique aux groupes de fonction levelTransitionOrder. Un d_leveltr jusqu'à 1 m compte comme immédiat."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-LTO-03: packet 41 of this level transition order group orders level 2 at d_leveltr = {?value} m instead of immediately. The LTO orders an immediate transition to level 2, so that the ETCS border lies at the LTO; a non-zero distance moves the border away from the group. Set era:d_leveltr = 0, or move the group to the border. References: EUG 19E190 v4- Table 1, Table 5, §3.3.1.9, §5.4.2.1."@en ;
+        sh:message "EUG190-LTO-03: Paket 41 dieser Gruppe für den Levelübergangsauftrag ordnet Level 2 bei d_leveltr = {?value} m an statt sofort. Die LTO ordnet einen sofortigen Übergang nach Level 2 an, damit die ETCS-Grenze an der LTO liegt; eine Entfernung ungleich null verschiebt die Grenze weg von der Gruppe. era:d_leveltr = 0 setzen oder die Gruppe an die Grenze verlegen. Referenzen: EUG 19E190 v4- Tabelle 1, Tabelle 5, §3.3.1.9, §5.4.2.1."@de ;
+        sh:message "EUG190-LTO-03 : le paquet 41 de ce groupe d'ordre de transition de niveau ordonne le niveau 2 à d_leveltr = {?value} m au lieu d'immédiatement. La LTO ordonne une transition immédiate vers le niveau 2, afin que la frontière ETCS se trouve à la LTO ; une distance non nulle éloigne la frontière du groupe. Réglez era:d_leveltr = 0 ou placez le groupe à la frontière. Références : EUG 19E190 v4- Tableau 1, Tableau 5, §3.3.1.9, §5.4.2.1."@fr ;
+        sh:select """
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:bgFunction bgf:levelTransitionOrder .
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                ?p41 era:m_leveltr lvl:30 ;
+                     era:d_leveltr ?value .
+                FILTER ( ?value > 1.0 )
+            }
+        """ ;
+    ] ;
+    .
+
+
+################################################################################
+#
+#  EUG190-LTO-04  National Values in the LTO
+#
+################################################################################
+
+rules:EUG190-LTO-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "EUG190-LTO-04 National Values in the LTO"@en ;
+    era:additionalInfo "An LTO is a group with function levelTransitionOrder whose packet 41 orders level 2, or a group with function border whose packet 41 orders level 2 with era:d_leveltr <= 1 m (EUG190-DEF-06). Other border groups are not checked."@en ;
+    era:additionalInfo "Eine LTO ist eine Gruppe mit der Funktion levelTransitionOrder, deren Paket 41 Level 2 anordnet, oder eine Gruppe mit der Funktion border, deren Paket 41 Level 2 mit era:d_leveltr <= 1 m anordnet (EUG190-DEF-06). Andere Grenzgruppen werden nicht geprüft."@de ;
+    era:additionalInfo "Une LTO est un groupe de fonction levelTransitionOrder dont le paquet 41 ordonne le niveau 2, ou un groupe de fonction border dont le paquet 41 ordonne le niveau 2 avec era:d_leveltr <= 1 m (EUG190-DEF-06). Les autres groupes de frontière ne sont pas vérifiés."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:EUG190-Prefixes ;
+        sh:message "EUG190-LTO-04: this level transition order group at the ETCS border (role LTO) carries no packet 3 (National Values). The train should have the correct National Values when it enters level 2; giving packet 3 in the LTO is the primary means, because the values sent by the RBC do not reach sleeping units. Add packet 3 to the LTO. References: EUG 19E190 v4- §5.5.2.1, §5.5.2.2.1, §4.2.16."@en ;
+        sh:message "EUG190-LTO-04: diese Gruppe für den Levelübergangsauftrag an der ETCS-Grenze (Rolle LTO) enthält kein Paket 3 (Nationale Werte). Der Zug sollte beim Eintritt in Level 2 die richtigen Nationalen Werte haben; Paket 3 in der LTO ist das primäre Mittel, da die vom RBC gesendeten Werte schlafende Fahrzeuge nicht erreichen. Paket 3 in der LTO ergänzen. Referenzen: EUG 19E190 v4- §5.5.2.1, §5.5.2.2.1, §4.2.16."@de ;
+        sh:message "EUG190-LTO-04 : ce groupe d'ordre de transition de niveau à la frontière ETCS (rôle LTO) ne porte pas de paquet 3 (valeurs nationales). Le train devrait disposer des bonnes valeurs nationales en entrant en niveau 2 ; le paquet 3 dans la LTO en est le moyen principal, car les valeurs envoyées par le RBC n'atteignent pas les unités en sommeil. Ajoutez le paquet 3 à la LTO. Références : EUG 19E190 v4- §5.5.2.1, §5.5.2.2.1, §4.2.16."@fr ;
+        sh:select """
+            SELECT DISTINCT $this
+            WHERE {
+                {
+                    $this era:bgFunction bgf:levelTransitionOrder .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41/era:m_leveltr lvl:30 .
+                }
+                UNION
+                {
+                    $this era:bgFunction bgf:border .
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                    ?p41 era:m_leveltr lvl:30 ;
+                         era:d_leveltr ?d .
+                    FILTER ( ?d <= 1.0 )
+                }
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_3 ?p3 .
+                }
+            }
+        """ ;
+    ] ;
+    .

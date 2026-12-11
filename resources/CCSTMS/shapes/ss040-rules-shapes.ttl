@@ -1,0 +1,1456 @@
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Copyright (c) 2026 LAWCON Consulting GmbH
+#
+# Licensed under the EUPL, Version 1.2 or – as soon as they are approved
+# by the European Commission – subsequent versions of the EUPL (the "Licence");
+# You may not use this work except in compliance with the Licence.
+# You may obtain a copy of the Licence at:
+#
+# https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the Licence is distributed on an "AS IS" basis,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+################################################################################
+#
+#  ETCS L2 engineering rules derived from UNISIG SUBSET-040 v4.0.0,
+#  "Dimensioning and Engineering Rules", with the clauses of SUBSET-026-7
+#  v4.0.0, SUBSET-036 v4.0.0 and SUBSET-091 v4.0.0 it points to.
+#
+#  Each shape IRI is the rule IRI http://data.europa.eu/949/rules/<RULE-ID>.
+#  A rule checked in two holders has one shape per holder, suffixed -Radio.
+#  Named property shapes carry the rule ID followed by a suffix.
+#
+#  SUBSET-040 §3.2.1.5: its rules are mandatory. Every rule is sh:Violation
+#  unless it is derived, has an exemption the data cannot verify, or is a
+#  SUBSET-091 mission-profile assumption (sh:Warning).
+#
+#  Packet numbers are those of SUBSET-026 v4.0.0 as in the model (plain text
+#  P73, fixed text P74; SUBSET-040 v4.0.0 still says P72 and P76).
+#
+#  Definitions:
+#    Message holder (SS040-DEF-17): a balise group (the union of the packets
+#      of its balises), or an engineered radio message era:ETCSTrackToTrainRM
+#      whose era:trackToTrainRM holds an ETCSTrackToTrainRM_3, _4, _9, _24,
+#      _28 or _33 with era:hasOptionalTrackToTrainPackets. Packets fixed in a
+#      radio message (e.g. packet 15 in message 3) carry no q_dir.
+#    Same direction (SS040-DEF-19): equal q_dir, or either is "both"; a
+#      packet without q_dir counts as valid in both directions.
+#    System Version X of a group (EUG124-DEF-11): X = 1 for etcs-m-versions
+#      /10 and /11, X = 2 for /20 to /23.
+#    Special value 32767 of a distance is stored as 32767 * r, r = 0.1 / 1 /
+#      10 m for q_scale 0 / 1 / 2 (EUG124-DEF-15). Without q_scale any of
+#      3276.7, 32767 and 327670 m is taken as the special value.
+#    delta_pos = 1 m (EUG190-DEF-10).
+#
+################################################################################
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix era:    <http://data.europa.eu/949/> .
+@prefix rules:  <http://data.europa.eu/949/rules/> .
+
+rules:SS040-Shapes
+    a owl:Ontology ;
+    rdfs:label "ETCS L2 engineering rules from SUBSET-040 v4.0.0 (dimensioning and engineering rules)"@en ;
+    rdfs:label "ETCS-L2-Projektierungsregeln aus SUBSET-040 v4.0.0 (Dimensionierungs- und Projektierungsregeln)"@de ;
+    rdfs:label "Règles d'ingénierie ETCS L2 issues du SUBSET-040 v4.0.0 (règles de dimensionnement et d'ingénierie)"@fr ;
+    dct:source "UNISIG SUBSET-040 v4.0.0 (05/07/2023), Dimensioning and Engineering Rules" ;
+    owl:versionInfo "1.0" ;
+    dct:created "2026-11-18"^^xsd:date ;
+    .
+
+
+################################################################################
+#
+#  SPARQL prefix declarations (SHACL 5.3: Turtle prefixes do not apply inside
+#  sh:select; every sh:SPARQLConstraint below carries sh:prefixes).
+#
+################################################################################
+
+rules:SS040-Prefixes
+    a owl:Ontology ;
+    rdfs:label "Prefixes available to every sh:select in this file"@en ;
+    sh:declare
+        [ sh:prefix "era"  ; sh:namespace "http://data.europa.eu/949/"^^xsd:anyURI ] ,
+        [ sh:prefix "rdf"  ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd"  ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
+        [ sh:prefix "lvl"  ; sh:namespace "http://data.europa.eu/949/concepts/etcs-levels/"^^xsd:anyURI ] ,
+        [ sh:prefix "mver" ; sh:namespace "http://data.europa.eu/949/concepts/etcs-m-versions/"^^xsd:anyURI ] ,
+        [ sh:prefix "qdir" ; sh:namespace "http://data.europa.eu/949/concepts/q-dir/"^^xsd:anyURI ] ,
+        [ sh:prefix "mam"  ; sh:namespace "http://data.europa.eu/949/concepts/ma-mode/"^^xsd:anyURI ] ;
+    .
+
+################################################################################
+#
+#  SS040-INST-01  Maximum distance between balises of a group
+#
+#  Consecutive balises of a group (n_pig and n_pig + 1) on the same
+#  LinearElement are at most 12 m apart. A pair on two LinearElements is not
+#  checked here.
+#
+################################################################################
+
+rules:SS040-INST-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-INST-01 At most 12 m between balises of a group"@en ;
+    era:additionalInfo "Consecutive means era:n_pig and era:n_pig + 1; the distance is the difference of era:offsetFromOrigin of the two balises."@en ;
+    era:additionalInfo "Aufeinanderfolgend heißt era:n_pig und era:n_pig + 1; der Abstand ist die Differenz von era:offsetFromOrigin der beiden Balisen."@de ;
+    era:additionalInfo "Consécutives signifie era:n_pig et era:n_pig + 1 ; la distance est la différence des era:offsetFromOrigin des deux balises."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-INST-01: balises {?b1} and {?value} of this group follow each other (n_pig) but are {?distance} m apart. The balises of a group shall be at most 12 m apart, so that the on-board recognises them as one group. Move the balises closer together, or split them into two groups. Reference: SUBSET-040 v4.0.0 §4.1.1.2."@en ;
+        sh:message "SS040-INST-01: die Balisen {?b1} und {?value} dieser Gruppe folgen aufeinander (n_pig), sind aber {?distance} m voneinander entfernt. Die Balisen einer Gruppe dürfen höchstens 12 m auseinander liegen, damit das Fahrzeuggerät sie als eine Gruppe erkennt. Die Balisen näher zusammen setzen oder auf zwei Gruppen aufteilen. Referenz: SUBSET-040 v4.0.0 §4.1.1.2."@de ;
+        sh:message "SS040-INST-01 : les balises {?b1} et {?value} de ce groupe se suivent (n_pig) mais sont distantes de {?distance} m. Les balises d'un groupe doivent être distantes d'au plus 12 m, afin que le bord les reconnaisse comme un seul groupe. Rapprochez les balises ou répartissez-les sur deux groupes. Référence : SUBSET-040 v4.0.0 §4.1.1.2."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?b1 ?distance
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first ?b1 .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                ?b1    era:n_pig ?n1 .
+                ?value era:n_pig ?n2 .
+                FILTER ( ?n2 = ?n1 + 1 )
+                ?b1    era:topologicalCoordinate ?t1 .
+                ?t1    era:onLinearElement ?le ; era:offsetFromOrigin ?x1 .
+                ?value era:topologicalCoordinate ?t2 .
+                ?t2    era:onLinearElement ?le ; era:offsetFromOrigin ?x2 .
+                BIND ( ABS(?x2 - ?x1) AS ?distance )
+                FILTER ( ?distance > 12.0 )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-INST-02  No interleaving of groups
+#
+#  No balise of another group lies strictly between the first and the last
+#  balise of a group on the same LinearElement.
+#
+################################################################################
+
+rules:SS040-INST-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-INST-02 No interleaving of groups"@en ;
+    era:additionalInfo "On each LinearElement, the extent of the group runs from its lowest to its highest era:offsetFromOrigin. Every balise of the data that lies strictly inside it and is not in the group's era:balises is reported."@en ;
+    era:additionalInfo "Auf jedem LinearElement reicht die Ausdehnung der Gruppe von ihrem kleinsten bis zu ihrem größten era:offsetFromOrigin. Jede Balise des Datensatzes, die echt innerhalb davon liegt und nicht zu era:balises der Gruppe gehört, wird gemeldet."@de ;
+    era:additionalInfo "Sur chaque LinearElement, l'étendue du groupe va de son plus petit à son plus grand era:offsetFromOrigin. Toute balise des données située strictement à l'intérieur et absente des era:balises du groupe est signalée."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-INST-02: balise {?value} of another balise group lies between the balises of this group (at {?xx} m, between {?lo} m and {?hi} m on {?le}). Balise groups shall not be interleaved: the on-board would read the foreign balise as part of this group. Move the groups apart. Reference: SUBSET-040 v4.0.0 §4.1.1.7."@en ;
+        sh:message "SS040-INST-02: die Balise {?value} einer anderen Balisengruppe liegt zwischen den Balisen dieser Gruppe (bei {?xx} m, zwischen {?lo} m und {?hi} m auf {?le}). Balisengruppen dürfen nicht ineinander verschachtelt sein: das Fahrzeuggerät würde die fremde Balise als Teil dieser Gruppe lesen. Die Gruppen auseinander legen. Referenz: SUBSET-040 v4.0.0 §4.1.1.7."@de ;
+        sh:message "SS040-INST-02 : la balise {?value} d'un autre groupe de balises se trouve entre les balises de ce groupe (à {?xx} m, entre {?lo} m et {?hi} m sur {?le}). Les groupes de balises ne doivent pas être imbriqués : le bord lirait la balise étrangère comme faisant partie de ce groupe. Éloignez les groupes. Référence : SUBSET-040 v4.0.0 §4.1.1.7."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?le ?lo ?hi ?xx
+            WHERE {
+                {
+                    SELECT $this ?le (MIN(?x) AS ?lo) (MAX(?x) AS ?hi)
+                    WHERE {
+                        $this era:balises/rdf:rest*/rdf:first/era:topologicalCoordinate ?t .
+                        ?t era:onLinearElement ?le ;
+                           era:offsetFromOrigin ?x .
+                    }
+                    GROUP BY $this ?le
+                }
+                ?tx era:onLinearElement ?le ;
+                    era:offsetFromOrigin ?xx .
+                FILTER ( ?xx > ?lo && ?xx < ?hi )
+                ?value era:topologicalCoordinate ?tx ;
+                       a era:Balise .
+                FILTER NOT EXISTS { $this era:balises/rdf:rest*/rdf:first ?value }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-INST-04  Telegram length by balise size and speed
+#
+#  A reduced-size balise (era:standardSize = false) where the line speed exceeds
+#  300 km/h has a short telegram (341 bits), not a long one (1023 bits). The
+#  line speed is the governing era:StaticSpeedLimit at the balise, in either
+#  direction, including every era:absolutePositiveSpeed. Only balises with
+#  era:telegram are checked.
+#
+################################################################################
+
+rules:SS040-INST-04
+    a sh:NodeShape ;
+    sh:targetClass era:Balise ;
+    rdfs:label "SS040-INST-04 Short telegram for reduced-size balises above 300 km/h"@en ;
+    era:additionalInfo "The telegram length is the number of characters of era:telegram; balises without era:telegram are not checked. The line speed is read from the governing era:StaticSpeedLimit (the largest era:pos not beyond the balise) in era:sameDirProfile and era:oppositeDirProfile, taking the larger of era:speed and every era:absolutePositiveSpeed of a cant deficiency category (EUG190-DEF-09). Both directions count."@en ;
+    era:additionalInfo "Die Telegrammlänge ist die Zeichenzahl von era:telegram; Balisen ohne era:telegram werden nicht geprüft. Die Streckengeschwindigkeit wird aus der maßgebenden era:StaticSpeedLimit (größte era:pos, die nicht hinter der Balise liegt) in era:sameDirProfile und era:oppositeDirProfile gelesen; es gilt der größere Wert aus era:speed und jeder era:absolutePositiveSpeed einer Überhöhungsfehlbetragskategorie (EUG190-DEF-09). Beide Richtungen zählen."@de ;
+    era:additionalInfo "La longueur du télégramme est le nombre de caractères de era:telegram ; les balises sans era:telegram ne sont pas vérifiées. La vitesse de ligne est lue dans la era:StaticSpeedLimit déterminante (le plus grand era:pos qui ne dépasse pas la balise) de era:sameDirProfile et era:oppositeDirProfile, en retenant la plus grande valeur entre era:speed et chaque era:absolutePositiveSpeed d'une catégorie d'insuffisance de dévers (EUG190-DEF-09). Les deux sens comptent."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-INST-04: this reduced-size balise (era:standardSize = false) has a long telegram (1023 bits) where the line speed exceeds 300 km/h. Above 300 km/h a reduced-size balise shall transmit a short telegram (341 bits), because the long telegram cannot be read reliably from it at that speed. Use a short telegram, or a standard-size balise. References: SUBSET-040 v4.0.0 §4.2.1.1; SUBSET-036 v4.0.0 §5.2.2.3, Table 5."@en ;
+        sh:message "SS040-INST-04: diese Balise reduzierter Größe (era:standardSize = false) hat ein langes Telegramm (1023 Bit), wo die Streckengeschwindigkeit 300 km/h überschreitet. Über 300 km/h muss eine Balise reduzierter Größe ein kurzes Telegramm (341 Bit) senden, da das lange Telegramm bei dieser Geschwindigkeit nicht sicher gelesen werden kann. Ein kurzes Telegramm oder eine Balise in Standardgröße verwenden. Referenzen: SUBSET-040 v4.0.0 §4.2.1.1; SUBSET-036 v4.0.0 §5.2.2.3, Tabelle 5."@de ;
+        sh:message "SS040-INST-04 : cette balise de taille réduite (era:standardSize = false) a un télégramme long (1023 bits) là où la vitesse de ligne dépasse 300 km/h. Au-delà de 300 km/h, une balise de taille réduite doit transmettre un télégramme court (341 bits), car le télégramme long ne peut pas y être lu de façon fiable à cette vitesse. Utilisez un télégramme court ou une balise de taille standard. Références : SUBSET-040 v4.0.0 §4.2.1.1 ; SUBSET-036 v4.0.0 §5.2.2.3, tableau 5."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:standardSize ?std ;
+                      era:telegram ?telegram ;
+                      era:topologicalCoordinate ?tc .
+                FILTER ( ?std = false && STRLEN(STR(?telegram)) = 1023 )
+                ?tc era:onLinearElement ?le ; era:offsetFromOrigin ?x .
+                FILTER EXISTS {
+                    ?lesp era:linearElement ?le ;
+                          era:sameDirProfile|era:oppositeDirProfile ?sp .
+                    ?sp  era:staticSpeedProfile ?ssl .
+                    ?ssl era:pos ?pos .
+                    FILTER ( ?pos <= ?x )
+                    FILTER NOT EXISTS {
+                        ?sp era:staticSpeedProfile ?sslN .
+                        ?sslN era:pos ?posN .
+                        FILTER ( ?posN > ?pos && ?posN <= ?x )
+                    }
+                    ?ssl era:speed|era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?speed .
+                    FILTER ( ?speed > 300 )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-INST-05  Reference balise at the end of the group (derived)
+#
+#  Read in the order of era:n_pig, the positions of the balises of a group on
+#  one LinearElement run monotonically: the balise with n_pig = 0 is an outer
+#  balise and n_pig increases along the track from it.
+#
+################################################################################
+
+rules:SS040-INST-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-INST-05 N_PIG 0 at the end of the group, increasing along it"@en ;
+    era:additionalInfo "Checked for every three balises of the group on one LinearElement: when their era:n_pig increase, the middle one must lie between the other two."@en ;
+    era:additionalInfo "Geprüft für je drei Balisen der Gruppe auf einem LinearElement: steigen ihre era:n_pig, muss die mittlere zwischen den beiden anderen liegen."@de ;
+    era:additionalInfo "Vérifié pour chaque triplet de balises du groupe sur un même LinearElement : si leurs era:n_pig sont croissants, la balise du milieu doit se trouver entre les deux autres."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-INST-05: the balise numbering of this group does not follow the track: balises {?bi}, {?value} and {?bk} have increasing era:n_pig, but {?value} does not lie between the other two. The balise with N_PIG = 0 is the reference (location reference) at one end of the group, and N_PIG increases along the group from it. Renumber the balises in their order on the track. References: SUBSET-040 v4.0.0 §3.3.1.3; SUBSET-026-7 v4.0.0 §7.5.1.81."@en ;
+        sh:message "SS040-INST-05: die Balisennummerierung dieser Gruppe folgt nicht dem Gleis: die Balisen {?bi}, {?value} und {?bk} haben aufsteigende era:n_pig, aber {?value} liegt nicht zwischen den beiden anderen. Die Balise mit N_PIG = 0 ist der Bezugspunkt (Ortsreferenz) an einem Ende der Gruppe, und N_PIG steigt von dort entlang der Gruppe an. Die Balisen in ihrer Reihenfolge auf dem Gleis nummerieren. Referenzen: SUBSET-040 v4.0.0 §3.3.1.3; SUBSET-026-7 v4.0.0 §7.5.1.81."@de ;
+        sh:message "SS040-INST-05 : la numérotation des balises de ce groupe ne suit pas la voie : les balises {?bi}, {?value} et {?bk} ont des era:n_pig croissants, mais {?value} ne se trouve pas entre les deux autres. La balise de N_PIG = 0 est la référence (référence de localisation) à une extrémité du groupe, et N_PIG croît à partir d'elle le long du groupe. Numérotez les balises dans leur ordre sur la voie. Références : SUBSET-040 v4.0.0 §3.3.1.3 ; SUBSET-026-7 v4.0.0 §7.5.1.81."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?bi ?bk
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first ?bi .
+                $this era:balises/rdf:rest*/rdf:first ?value .
+                $this era:balises/rdf:rest*/rdf:first ?bk .
+                ?bi    era:n_pig ?ni .
+                ?value era:n_pig ?nj .
+                ?bk    era:n_pig ?nk .
+                FILTER ( ?ni < ?nj && ?nj < ?nk )
+                ?bi    era:topologicalCoordinate ?ti .
+                ?ti    era:onLinearElement ?le ; era:offsetFromOrigin ?xi .
+                ?value era:topologicalCoordinate ?tj .
+                ?tj    era:onLinearElement ?le ; era:offsetFromOrigin ?xj .
+                ?bk    era:topologicalCoordinate ?tk .
+                ?tk    era:onLinearElement ?le ; era:offsetFromOrigin ?xk .
+                FILTER ( !( ( ?xi < ?xj && ?xj < ?xk ) || ( ?xi > ?xj && ?xj > ?xk ) ) )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-01  Unlinked groups are never announced by linking
+#
+#  No packet 5 linking entry points to a group with era:q_link = false. The
+#  target is (nid_c, nid_bg) of the entry; when nid_c is absent, the country of
+#  the linking balise group is used (exact unless the chain crosses a country
+#  border; the previous entry's country needs ordered era:links, SS040-MP-01).
+#  In a radio message without nid_c, NID_BG alone is matched.
+#
+################################################################################
+
+rules:SS040-MSG-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-01 Unlinked groups never announced by linking"@en ;
+    era:additionalInfo "The target is (era:nid_c, era:nid_bg) of the linking entry. When nid_c is absent, the country of the linking balise group is used; in a radio message, the entry is matched by nid_bg alone."@en ;
+    era:additionalInfo "Das Ziel ist (era:nid_c, era:nid_bg) des Verlinkungseintrags. Fehlt nid_c, gilt das Land der verlinkenden Balisengruppe; in einer Funknachricht wird der Eintrag nur über nid_bg abgeglichen."@de ;
+    era:additionalInfo "La cible est (era:nid_c, era:nid_bg) de l'entrée de chaînage. En l'absence de nid_c, le pays du groupe de balises qui chaîne est utilisé ; dans un message radio, l'entrée est comparée par nid_bg seul."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-01: packet 5 (linking) in this message links to balise group {?value}, which is marked unlinked (era:q_link = false). A group that is not linked shall never be announced by linking information, otherwise the on-board expects it and may report an error when it is not found as linked. Remove the linking entry, or mark the group as linked. Reference: SUBSET-040 v4.0.0 §4.2.4.8.1."@en ;
+        sh:message "SS040-MSG-01: Paket 5 (Verlinkung) in dieser Nachricht verlinkt die Balisengruppe {?value}, die als nicht verlinkt gekennzeichnet ist (era:q_link = false). Eine nicht verlinkte Gruppe darf nie durch Verlinkungsinformation angekündigt werden, sonst erwartet das Fahrzeuggerät sie und meldet unter Umständen einen Fehler. Den Verlinkungseintrag entfernen oder die Gruppe als verlinkt kennzeichnen. Referenz: SUBSET-040 v4.0.0 §4.2.4.8.1."@de ;
+        sh:message "SS040-MSG-01 : le paquet 5 (chaînage) de ce message chaîne le groupe de balises {?value}, déclaré non chaîné (era:q_link = false). Un groupe non chaîné ne doit jamais être annoncé par une information de chaînage, sinon le bord l'attend et peut signaler une erreur. Retirez l'entrée de chaînage ou déclarez le groupe chaîné. Référence : SUBSET-040 v4.0.0 §4.2.4.8.1."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_5/era:links ?link .
+                ?link era:nid_bg ?nbg .
+                OPTIONAL { ?link era:nid_c ?linkCountry }
+                OPTIONAL { $this era:nid_c ?ownCountry }
+                BIND ( COALESCE(?linkCountry, ?ownCountry) AS ?c )
+                ?value a era:BaliseGroup ;
+                       era:nid_bg ?tbg ;
+                       era:nid_c ?tc ;
+                       era:q_link ?ql .
+                FILTER ( ?tbg = ?nbg && ( !BOUND(?c) || ?tc = ?c ) && ?ql = false )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-02  Unlinked groups send no linking
+#
+#  A balise group with era:q_link = false carries no packet 5. (The infill
+#  exception of the clause is Level 1.)
+#
+################################################################################
+
+rules:SS040-MSG-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-MSG-02 Unlinked groups send no linking"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-02: this balise group is marked unlinked (era:q_link = false) but carries packet 5 (linking). An unlinked group shall not send linking information. Remove packet 5, or mark the group as linked. Reference: SUBSET-040 v4.0.0 §4.2.4.8.2."@en ;
+        sh:message "SS040-MSG-02: diese Balisengruppe ist als nicht verlinkt gekennzeichnet (era:q_link = false), enthält aber Paket 5 (Verlinkung). Eine nicht verlinkte Gruppe darf keine Verlinkungsinformation senden. Paket 5 entfernen oder die Gruppe als verlinkt kennzeichnen. Referenz: SUBSET-040 v4.0.0 §4.2.4.8.2."@de ;
+        sh:message "SS040-MSG-02 : ce groupe de balises est déclaré non chaîné (era:q_link = false) mais porte le paquet 5 (chaînage). Un groupe non chaîné ne doit pas envoyer d'information de chaînage. Retirez le paquet 5 ou déclarez le groupe chaîné. Référence : SUBSET-040 v4.0.0 §4.2.4.8.2."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:q_link ?ql .
+                FILTER ( ?ql = false )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_5 ?p5 .
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-03  List of balises for SH area only with a shunting mode profile
+#
+#  A message that carries packet 49 also carries a packet 80 with at least one
+#  mode profile item m_mamode = shunting. Radio message 28 (SH authorised) is
+#  exempt.
+#
+################################################################################
+
+rules:SS040-MSG-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-03 P49 only with a shunting mode profile"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-03: this message carries packet 49 (list of balises for the shunting area) without a packet 80 that has a shunting mode profile (m_mamode = shunting). Packet 49 shall be sent only together with the shunting mode profile it belongs to. Add the shunting mode profile, or remove packet 49. References: SUBSET-040 v4.0.0 §4.2.4.3; SUBSET-026-7 v4.0.0 §7.4.2.12."@en ;
+        sh:message "SS040-MSG-03: diese Nachricht enthält Paket 49 (Balisenliste für den Rangierbereich) ohne ein Paket 80 mit Rangier-Betriebsartenprofil (m_mamode = shunting). Paket 49 darf nur zusammen mit dem zugehörigen Rangier-Betriebsartenprofil gesendet werden. Das Rangierprofil ergänzen oder Paket 49 entfernen. Referenzen: SUBSET-040 v4.0.0 §4.2.4.3; SUBSET-026-7 v4.0.0 §7.4.2.12."@de ;
+        sh:message "SS040-MSG-03 : ce message porte le paquet 49 (liste de balises pour la zone de manœuvre) sans paquet 80 comportant un profil de mode manœuvre (m_mamode = shunting). Le paquet 49 ne doit être envoyé qu'avec le profil de mode manœuvre auquel il se rapporte. Ajoutez le profil de manœuvre ou retirez le paquet 49. Références : SUBSET-040 v4.0.0 §4.2.4.3 ; SUBSET-026-7 v4.0.0 §7.4.2.12."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_49 ?p49 .
+                FILTER NOT EXISTS { $this era:trackToTrainRM/era:trackToTrainRM_28 ?sh }
+                FILTER NOT EXISTS { $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_80/era:modeProfiles/era:m_mamode mam:shunting }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-05  No SH profile at the current location with a transition to L0
+#                or NTC
+#
+#  A message whose packet 80 has a shunting area starting at the current
+#  location (an item with m_mamode = shunting and d_mamode = 0) carries neither
+#  a packet 41 with d_leveltr <= delta_pos and top-level m_leveltr level 0 or
+#  NTC, nor a packet 46 whose highest-priority level is level 0 or NTC.
+#  Until era:modeProfiles is ordered (SS040-MP-01), any shunting item with
+#  d_mamode = 0 is taken as the current location.
+#
+################################################################################
+
+rules:SS040-MSG-05
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-05 No SH profile at current location with a transition to L0/NTC"@en ;
+    era:additionalInfo "A shunting item of packet 80 with d_mamode = 0 starts at the current location. \"Transition to level 0 or NTC\" means the top-level era:m_leveltr of packet 41 (with era:d_leveltr <= 1 m) or of packet 46."@en ;
+    era:additionalInfo "Ein Rangiereintrag von Paket 80 mit d_mamode = 0 beginnt am aktuellen Ort. \"Wechsel nach Level 0 oder NTC\" bedeutet das oberste era:m_leveltr von Paket 41 (mit era:d_leveltr <= 1 m) oder von Paket 46."@de ;
+    era:additionalInfo "Un élément de manœuvre du paquet 80 avec d_mamode = 0 commence à l'emplacement actuel. « Transition vers le niveau 0 ou NTC » désigne le era:m_leveltr de premier niveau du paquet 41 (avec era:d_leveltr <= 1 m) ou du paquet 46."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-05: this message gives a shunting mode profile starting at the current location (packet 80, d_mamode = 0) together with an order to {?level} (packet {?packet}). This is forbidden: the on-board cannot both enter shunting and change to level 0 or NTC at the same location. Send the level order and the shunting mode profile in different messages. Reference: SUBSET-040 v4.0.0 §4.2.4.6.4."@en ;
+        sh:message "SS040-MSG-05: diese Nachricht gibt ein Rangier-Betriebsartenprofil ab dem aktuellen Ort (Paket 80, d_mamode = 0) zusammen mit einem Auftrag nach {?levelDe} (Paket {?packet}). Das ist verboten: das Fahrzeuggerät kann nicht am selben Ort in Rangieren wechseln und nach Level 0 oder NTC übergehen. Levelauftrag und Rangierprofil in verschiedenen Nachrichten senden. Referenz: SUBSET-040 v4.0.0 §4.2.4.6.4."@de ;
+        sh:message "SS040-MSG-05 : ce message donne un profil de mode manœuvre commençant à l'emplacement actuel (paquet 80, d_mamode = 0) avec un ordre vers {?levelFr} (paquet {?packet}). C'est interdit : le bord ne peut pas à la fois entrer en manœuvre et passer au niveau 0 ou NTC au même endroit. Envoyez l'ordre de niveau et le profil de manœuvre dans des messages différents. Référence : SUBSET-040 v4.0.0 §4.2.4.6.4."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?packet ?level ?levelDe ?levelFr
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_80/era:modeProfiles ?mp .
+                ?mp era:m_mamode mam:shunting ;
+                    era:d_mamode ?dm .
+                FILTER ( ?dm = 0 )
+                {
+                    $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_41 ?p41 .
+                    ?p41 era:m_leveltr ?value ;
+                         era:d_leveltr ?d .
+                    FILTER ( ?d <= 1.0 && ?value IN ( lvl:50, lvl:60 ) )
+                    BIND ( 41 AS ?packet )
+                }
+                UNION
+                {
+                    $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_46 ?p46 .
+                    ?p46 era:m_leveltr ?value .
+                    FILTER ( ?value IN ( lvl:50, lvl:60 ) )
+                    BIND ( 46 AS ?packet )
+                }
+                BIND ( IF(?value = lvl:50, "level 0", "level NTC") AS ?level )
+                BIND ( IF(?value = lvl:50, "Level 0", "Level NTC") AS ?levelDe )
+                BIND ( IF(?value = lvl:50, "le niveau 0", "le niveau NTC") AS ?levelFr )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-06  RBC transition order names a real RBC
+#
+#  Packet 131 has era:nid_rbc != 16383 ("contact last known RBC").
+#
+################################################################################
+
+rules:SS040-MSG-06
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-06 P131 NID_RBC not 16383"@en ;
+    sh:property rules:SS040-MSG-06-Value-Property ;
+    .
+
+rules:SS040-MSG-06-Value-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-MSG-06 P131 NID_RBC not 16383 (property)"@en ;
+    sh:path ( [ sh:alternativePath (
+              ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets )
+              ( era:trackToTrainRM [ sh:alternativePath ( era:trackToTrainRM_3 era:trackToTrainRM_4 era:trackToTrainRM_9
+                                                            era:trackToTrainRM_24 era:trackToTrainRM_28 era:trackToTrainRM_33 ) ]
+                era:hasOptionalTrackToTrainPackets ) ) ]
+              era:trackToTrainPacket era:trackToTrainPacket_131 era:nid_rbc ) ;
+    sh:maxExclusive 16383 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-MSG-06: packet 131 (RBC transition order) in this message has era:nid_rbc = 16383, the special value \"contact last known RBC\". An RBC transition order shall name the accepting RBC. Set era:nid_rbc to the identity of the accepting RBC. References: SUBSET-040 v4.0.0 §4.2.4.11; SUBSET-026-7 v4.0.0 §7.5.1.96."@en ;
+    sh:message "SS040-MSG-06: Paket 131 (RBC-Übergabeauftrag) in dieser Nachricht hat era:nid_rbc = 16383, den Sonderwert \"letztes bekanntes RBC kontaktieren\". Ein RBC-Übergabeauftrag muss das übernehmende RBC benennen. era:nid_rbc auf die Kennung des übernehmenden RBC setzen. Referenzen: SUBSET-040 v4.0.0 §4.2.4.11; SUBSET-026-7 v4.0.0 §7.5.1.96."@de ;
+    sh:message "SS040-MSG-06 : le paquet 131 (ordre de transition de RBC) de ce message a era:nid_rbc = 16383, la valeur spéciale « contacter le dernier RBC connu ». Un ordre de transition de RBC doit désigner le RBC acceptant. Réglez era:nid_rbc sur l'identité du RBC acceptant. Références : SUBSET-040 v4.0.0 §4.2.4.11 ; SUBSET-026-7 v4.0.0 §7.5.1.96."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-07  Level crossing locations do not coincide
+#
+#  In one message, two packets 88 valid in the same direction do not overlap:
+#  [d_lx, d_lx + l_lx] are disjoint. Identical copies (same nid_lx, d_lx and
+#  l_lx, as in duplicated balises) count as one packet.
+#
+################################################################################
+
+rules:SS040-MSG-07
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-07 Level crossing locations do not coincide"@en ;
+    era:additionalInfo "Two packets are valid in the same direction when their q_dir values are equal, either is \"both\", or either has no q_dir (SS040-DEF-19). Identical copies (same nid_lx, d_lx and l_lx), as in duplicated balises, count as one packet."@en ;
+    era:additionalInfo "Zwei Pakete gelten in derselben Richtung, wenn ihre q_dir-Werte gleich sind, einer \"both\" ist oder einer kein q_dir hat (SS040-DEF-19). Gleiche Kopien (gleiche nid_lx, d_lx und l_lx), wie in duplizierten Balisen, zählen als ein Paket."@de ;
+    era:additionalInfo "Deux paquets sont valables dans le même sens lorsque leurs valeurs q_dir sont égales, que l'une vaut « both » ou que l'un n'a pas de q_dir (SS040-DEF-19). Les copies identiques (mêmes nid_lx, d_lx et l_lx), comme dans les balises dupliquées, comptent pour un seul paquet."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-07: two packets 88 (level crossing information) in this message, valid in the same direction, describe overlapping areas (NID_LX {?value}). The level crossing locations given in one message shall not coincide, otherwise the on-board cannot tell which information applies. Correct the distances d_lx and l_lx, or merge the level crossing information. Reference: SUBSET-040 v4.0.0 §4.2.4.13."@en ;
+        sh:message "SS040-MSG-07: zwei Pakete 88 (Bahnübergangsinformation) in dieser Nachricht, gültig in derselben Richtung, beschreiben überlappende Bereiche (NID_LX {?value}). Die in einer Nachricht angegebenen Bahnübergangsorte dürfen nicht zusammenfallen, sonst kann das Fahrzeuggerät nicht erkennen, welche Information gilt. Die Entfernungen d_lx und l_lx korrigieren oder die Bahnübergangsinformationen zusammenfassen. Referenz: SUBSET-040 v4.0.0 §4.2.4.13."@de ;
+        sh:message "SS040-MSG-07 : deux paquets 88 (information de passage à niveau) de ce message, valables dans le même sens, décrivent des zones qui se recouvrent (NID_LX {?value}). Les emplacements de passages à niveau donnés dans un même message ne doivent pas coïncider, sinon le bord ne peut pas savoir quelle information s'applique. Corrigez les distances d_lx et l_lx ou regroupez les informations. Référence : SUBSET-040 v4.0.0 §4.2.4.13."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w1 .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w2 .
+                FILTER ( !sameTerm(?w1, ?w2) )
+                ?w1 era:trackToTrainPacket/era:trackToTrainPacket_88 ?p1 .
+                ?w2 era:trackToTrainPacket/era:trackToTrainPacket_88 ?p2 .
+                ?p1 era:nid_lx ?n1 ; era:d_lx ?a1 ; era:l_lx ?l1 .
+                ?p2 era:nid_lx ?n2 ; era:d_lx ?a2 ; era:l_lx ?l2 .
+                FILTER ( !( ?n1 = ?n2 && ?a1 = ?a2 && ?l1 = ?l2 ) )
+                OPTIONAL { ?w1 era:q_dir ?d1 }
+                OPTIONAL { ?w2 era:q_dir ?d2 }
+                FILTER ( !BOUND(?d1) || !BOUND(?d2) || ?d1 = ?d2 || ?d1 = qdir:both || ?d2 = qdir:both )
+                FILTER ( ?a1 <= ?a2 + ?l2 && ?a2 <= ?a1 + ?l1 )
+                BIND ( IF(?n1 <= ?n2, CONCAT(STR(?n1), " and ", STR(?n2)), CONCAT(STR(?n2), " and ", STR(?n1))) AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-08  Text end location only with a start location
+#
+#  In packets 73 and 74, an end location (l_textdisplay != 32767 * r) is used
+#  only with a start location (d_textdisplay != 32767 * r); r from the packet's
+#  q_scale.
+#
+################################################################################
+
+rules:SS040-MSG-08
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-08 Text end location only with a start location"@en ;
+    era:additionalInfo "A distance with the special value 32767 is stored in metres as 32767 x r, where r = 0.1 m, 1 m or 10 m for era:q_scale 0, 1 or 2 (EUG124-DEF-15). A packet without era:q_scale is checked against all three values 3276.7 m, 32767 m and 327670 m."@en ;
+    era:additionalInfo "Eine Entfernung mit dem Sonderwert 32767 wird in Metern als 32767 x r gespeichert, mit r = 0,1 m, 1 m oder 10 m für era:q_scale 0, 1 oder 2 (EUG124-DEF-15). Ein Paket ohne era:q_scale wird gegen alle drei Werte 3276,7 m, 32767 m und 327670 m geprüft."@de ;
+    era:additionalInfo "Une distance ayant la valeur spéciale 32767 est stockée en mètres comme 32767 x r, avec r = 0,1 m, 1 m ou 10 m pour era:q_scale 0, 1 ou 2 (EUG124-DEF-15). Un paquet sans era:q_scale est comparé aux trois valeurs 3276,7 m, 32767 m et 327670 m."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-08: a text message (packet {?value}) in this message has an end location (l_textdisplay = {?l} m) but no start location (d_textdisplay is the special value 32767, \"no start location\"). The end of a text display given as a location shall be used only together with a start location. Give a start location, or set l_textdisplay to the special value too. References: SUBSET-040 v4.0.0 §4.2.4.14.1; SUBSET-026-7 v4.0.0 §7.5.1.31, §7.5.1.54."@en ;
+        sh:message "SS040-MSG-08: eine Textnachricht (Paket {?value}) in dieser Nachricht hat einen Endort (l_textdisplay = {?l} m), aber keinen Startort (d_textdisplay ist der Sonderwert 32767, \"kein Startort\"). Das Ende einer Textanzeige als Ort darf nur zusammen mit einem Startort verwendet werden. Einen Startort angeben oder auch l_textdisplay auf den Sonderwert setzen. Referenzen: SUBSET-040 v4.0.0 §4.2.4.14.1; SUBSET-026-7 v4.0.0 §7.5.1.31, §7.5.1.54."@de ;
+        sh:message "SS040-MSG-08 : un message texte (paquet {?value}) de ce message a un emplacement de fin (l_textdisplay = {?l} m) mais pas d'emplacement de début (d_textdisplay a la valeur spéciale 32767, « pas d'emplacement de début »). La fin d'affichage donnée par un emplacement ne doit être utilisée qu'avec un emplacement de début. Donnez un emplacement de début, ou mettez aussi l_textdisplay à la valeur spéciale. Références : SUBSET-040 v4.0.0 §4.2.4.14.1 ; SUBSET-026-7 v4.0.0 §7.5.1.31, §7.5.1.54."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?l
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w .
+                ?w era:packetId ?value ;
+                   era:trackToTrainPacket/(era:trackToTrainPacket_73|era:trackToTrainPacket_74)/era:textMessageConfig ?tc .
+                OPTIONAL { ?w era:q_scale ?qs }
+                ?tc era:d_textdisplay ?d ;
+                    era:l_textdisplay ?l .
+                FILTER ( ( ( BOUND(?qs) && ( ( ?qs = 0 && ?d = 3276.7 ) || ( ?qs = 1 && ?d = 32767 ) || ( ?qs = 2 && ?d = 327670 ) ) ) || ( !BOUND(?qs) && ( ?d = 3276.7 || ?d = 32767 || ?d = 327670 ) ) ) )
+                FILTER ( !( ( BOUND(?qs) && ( ( ?qs = 0 && ?l = 3276.7 ) || ( ?qs = 1 && ?l = 32767 ) || ( ?qs = 2 && ?l = 327670 ) ) ) || ( !BOUND(?qs) && ( ?l = 3276.7 || ?l = 32767 || ?l = 327670 ) ) ) )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-09  Text acknowledgement names a real RBC
+#
+#  In packets 73 and 74, era:nid_rbc of the text configuration is never 16383.
+#
+################################################################################
+
+rules:SS040-MSG-09
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-09 Text NID_RBC not 16383"@en ;
+    sh:property rules:SS040-MSG-09-Value-Property ;
+    .
+
+rules:SS040-MSG-09-Value-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-MSG-09 Text NID_RBC not 16383 (property)"@en ;
+    sh:path ( [ sh:alternativePath (
+              ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets )
+              ( era:trackToTrainRM [ sh:alternativePath ( era:trackToTrainRM_3 era:trackToTrainRM_4 era:trackToTrainRM_9
+                                                            era:trackToTrainRM_24 era:trackToTrainRM_28 era:trackToTrainRM_33 ) ]
+                era:hasOptionalTrackToTrainPackets ) ) ]
+              era:trackToTrainPacket [ sh:alternativePath ( era:trackToTrainPacket_73 era:trackToTrainPacket_74 ) ]
+              era:textMessageConfig era:nid_rbc ) ;
+    sh:maxExclusive 16383 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-MSG-09: a text message (packet 73 or 74) in this message has era:nid_rbc = 16383, the special value \"contact last known RBC\". The RBC to which the acknowledgement of a text is reported shall be named. Set era:nid_rbc to the identity of that RBC. Reference: SUBSET-040 v4.0.0 §4.2.4.14.3."@en ;
+    sh:message "SS040-MSG-09: eine Textnachricht (Paket 73 oder 74) in dieser Nachricht hat era:nid_rbc = 16383, den Sonderwert \"letztes bekanntes RBC kontaktieren\". Das RBC, an das die Quittierung eines Textes gemeldet wird, muss benannt sein. era:nid_rbc auf die Kennung dieses RBC setzen. Referenz: SUBSET-040 v4.0.0 §4.2.4.14.3."@de ;
+    sh:message "SS040-MSG-09 : un message texte (paquet 73 ou 74) de ce message a era:nid_rbc = 16383, la valeur spéciale « contacter le dernier RBC connu ». Le RBC auquel l'acquittement d'un texte est rapporté doit être désigné. Réglez era:nid_rbc sur l'identité de ce RBC. Référence : SUBSET-040 v4.0.0 §4.2.4.14.3."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-10  Packets 32 and 42 not in one message
+#
+#  No message carries packet 32 and packet 42 valid in the same direction.
+#
+################################################################################
+
+rules:SS040-MSG-10
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-10 P32 not with P42 in one direction"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-10: this message carries packet 32 (session management for an RBC interfaced to FRMCS only) and packet 42 (session management), valid in the same direction. The FRMCS and the GSM-R form of the order shall not be sent in one message for the same direction, because an on-board fitted with both radio systems would get two orders for one situation. Send them in different messages, or for different directions. Reference: SUBSET-040 v4.0.0 §4.2.4.16."@en ;
+        sh:message "SS040-MSG-10: diese Nachricht enthält Paket 32 (Sitzungsverwaltung für ein RBC nur mit FRMCS-Anbindung) und Paket 42 (Sitzungsverwaltung), gültig in derselben Richtung. Die FRMCS- und die GSM-R-Form des Auftrags dürfen nicht in einer Nachricht für dieselbe Richtung gesendet werden, da ein Fahrzeuggerät mit beiden Funksystemen zwei Aufträge für dieselbe Situation erhielte. Sie in verschiedenen Nachrichten oder für verschiedene Richtungen senden. Referenz: SUBSET-040 v4.0.0 §4.2.4.16."@de ;
+        sh:message "SS040-MSG-10 : ce message porte le paquet 32 (gestion de session pour un RBC interfacé au seul FRMCS) et le paquet 42 (gestion de session), valables dans le même sens. Les formes FRMCS et GSM-R de l'ordre ne doivent pas être envoyées dans un même message pour le même sens, car un bord équipé des deux systèmes radio recevrait deux ordres pour une même situation. Envoyez-les dans des messages différents ou pour des sens différents. Référence : SUBSET-040 v4.0.0 §4.2.4.16."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w1 .
+                ?w1 era:trackToTrainPacket/era:trackToTrainPacket_32 ?pa .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w2 .
+                ?w2 era:trackToTrainPacket/era:trackToTrainPacket_42 ?pb .
+                OPTIONAL { ?w1 era:q_dir ?d1 }
+                OPTIONAL { ?w2 era:q_dir ?d2 }
+                FILTER ( !BOUND(?d1) || !BOUND(?d2) || ?d1 = ?d2 || ?d1 = qdir:both || ?d2 = qdir:both )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-11  Packets 31 and 131 not in one message
+#
+#  No message carries packet 31 and packet 131 valid in the same direction.
+#
+################################################################################
+
+rules:SS040-MSG-11
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-11 P31 not with P131 in one direction"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-11: this message carries packet 31 (RBC transition order for an RBC interfaced to FRMCS only) and packet 131 (RBC transition order for an RBC interfaced to GSM-R), valid in the same direction. The FRMCS and the GSM-R form of the order shall not be sent in one message for the same direction, because an on-board fitted with both radio systems would get two orders for one situation. Send them in different messages, or for different directions. Reference: SUBSET-040 v4.0.0 §4.2.4.17."@en ;
+        sh:message "SS040-MSG-11: diese Nachricht enthält Paket 31 (RBC-Übergabeauftrag für ein RBC nur mit FRMCS-Anbindung) und Paket 131 (RBC-Übergabeauftrag für ein RBC mit GSM-R-Anbindung), gültig in derselben Richtung. Die FRMCS- und die GSM-R-Form des Auftrags dürfen nicht in einer Nachricht für dieselbe Richtung gesendet werden, da ein Fahrzeuggerät mit beiden Funksystemen zwei Aufträge für dieselbe Situation erhielte. Sie in verschiedenen Nachrichten oder für verschiedene Richtungen senden. Referenz: SUBSET-040 v4.0.0 §4.2.4.17."@de ;
+        sh:message "SS040-MSG-11 : ce message porte le paquet 31 (ordre de transition de RBC pour un RBC interfacé au seul FRMCS) et le paquet 131 (ordre de transition de RBC pour un RBC interfacé au GSM-R), valables dans le même sens. Les formes FRMCS et GSM-R de l'ordre ne doivent pas être envoyées dans un même message pour le même sens, car un bord équipé des deux systèmes radio recevrait deux ordres pour une même situation. Envoyez-les dans des messages différents ou pour des sens différents. Référence : SUBSET-040 v4.0.0 §4.2.4.17."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w1 .
+                ?w1 era:trackToTrainPacket/era:trackToTrainPacket_31 ?pa .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets) ?w2 .
+                ?w2 era:trackToTrainPacket/era:trackToTrainPacket_131 ?pb .
+                OPTIONAL { ?w1 era:q_dir ?d1 }
+                OPTIONAL { ?w2 era:q_dir ?d2 }
+                FILTER ( !BOUND(?d1) || !BOUND(?d2) || ?d1 = ?d2 || ?d1 = qdir:both || ?d2 = qdir:both )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-12  Supervised Manoeuvre authorisation in one direction
+#
+#  In a radio message 4 (SM authorisation), every optional packet has the same
+#  q_dir, and that value is not "both". The fixed packets 15, 21 and 27 of
+#  message 4 carry no q_dir in the model.
+#
+################################################################################
+
+rules:SS040-MSG-12
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-12 SM authorisation in one direction"@en ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-12: packet {?value} in this Supervised Manoeuvre authorisation (radio message 4) is valid in both directions (q_dir = both). All the information of an SM authorisation shall be given for the one direction of the manoeuvre. Set q_dir to the direction of the manoeuvre. Reference: SUBSET-040 v4.0.0 §4.2.4.10.1."@en ;
+        sh:message "SS040-MSG-12: Paket {?value} in dieser Fahrerlaubnis für Supervised Manoeuvre (Funknachricht 4) gilt in beiden Richtungen (q_dir = both). Alle Informationen einer SM-Fahrerlaubnis müssen für die eine Richtung der Bewegung gegeben werden. q_dir auf die Richtung der Bewegung setzen. Referenz: SUBSET-040 v4.0.0 §4.2.4.10.1."@de ;
+        sh:message "SS040-MSG-12 : le paquet {?value} de cette autorisation de mouvement supervisé (message radio 4) est valable dans les deux sens (q_dir = both). Toutes les informations d'une autorisation SM doivent être données pour le seul sens du mouvement. Réglez q_dir sur le sens du mouvement. Référence : SUBSET-040 v4.0.0 §4.2.4.10.1."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:trackToTrainRM/era:trackToTrainRM_4/era:hasOptionalTrackToTrainPackets ?w .
+                ?w era:q_dir qdir:both ;
+                   era:packetId ?value .
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-12: the packets of this Supervised Manoeuvre authorisation (radio message 4) are given for different directions ({?value}). All the information of an SM authorisation shall be given for the one direction of the manoeuvre. Set the same q_dir on every packet. Reference: SUBSET-040 v4.0.0 §4.2.4.10.1."@en ;
+        sh:message "SS040-MSG-12: die Pakete dieser Fahrerlaubnis für Supervised Manoeuvre (Funknachricht 4) gelten für verschiedene Richtungen ({?value}). Alle Informationen einer SM-Fahrerlaubnis müssen für die eine Richtung der Bewegung gegeben werden. Dasselbe q_dir für alle Pakete setzen. Referenz: SUBSET-040 v4.0.0 §4.2.4.10.1."@de ;
+        sh:message "SS040-MSG-12 : les paquets de cette autorisation de mouvement supervisé (message radio 4) sont donnés pour des sens différents ({?value}). Toutes les informations d'une autorisation SM doivent être données pour le seul sens du mouvement. Mettez le même q_dir sur tous les paquets. Référence : SUBSET-040 v4.0.0 §4.2.4.10.1."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:trackToTrainRM/era:trackToTrainRM_4/era:hasOptionalTrackToTrainPackets ?w1 .
+                $this era:trackToTrainRM/era:trackToTrainRM_4/era:hasOptionalTrackToTrainPackets ?w2 .
+                ?w1 era:q_dir ?d1 .
+                ?w2 era:q_dir ?d2 .
+                FILTER ( ?d1 != ?d2 && ?d1 != qdir:both && ?d2 != qdir:both && STR(?d1) < STR(?d2) )
+                BIND ( CONCAT(STRAFTER(STR(?d1), "q-dir/"), " and ", STRAFTER(STR(?d2), "q-dir/")) AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-13  Shifted location reference with data for both directions
+#
+#  A radio message 4 or 33 with era:d_ref != 0 carries no optional packet with
+#  q_dir = both. (Allowed when the on-board is proven to know the coordinate
+#  system of the reference group, which the data cannot show.)
+#
+################################################################################
+
+rules:SS040-MSG-13
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-13 Shifted reference with data for both directions"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-13: this radio message uses a shifted location reference (era:d_ref = {?dref} m) and carries packet {?value} valid in both directions (q_dir = both). With a shifted reference the direction of the data relative to the reference group is ambiguous, unless the on-board is known to have that group's coordinate system. Give the data for one direction, or use d_ref = 0. Reference: SUBSET-040 v4.0.0 §4.2.4.15."@en ;
+        sh:message "SS040-MSG-13: diese Funknachricht verwendet eine verschobene Ortsreferenz (era:d_ref = {?dref} m) und enthält Paket {?value}, gültig in beiden Richtungen (q_dir = both). Bei verschobener Referenz ist die Richtung der Daten zur Bezugsgruppe nicht eindeutig, außer das Fahrzeuggerät kennt nachweislich das Koordinatensystem dieser Gruppe. Die Daten für eine Richtung angeben oder d_ref = 0 verwenden. Referenz: SUBSET-040 v4.0.0 §4.2.4.15."@de ;
+        sh:message "SS040-MSG-13 : ce message radio utilise une référence de localisation décalée (era:d_ref = {?dref} m) et porte le paquet {?value} valable dans les deux sens (q_dir = both). Avec une référence décalée, le sens des données par rapport au groupe de référence est ambigu, sauf si le bord connaît de façon prouvée le système de coordonnées de ce groupe. Donnez les données pour un seul sens, ou utilisez d_ref = 0. Référence : SUBSET-040 v4.0.0 §4.2.4.15."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?dref
+            WHERE {
+                $this era:trackToTrainRM/(era:trackToTrainRM_4|era:trackToTrainRM_33) ?rm .
+                ?rm era:d_ref ?dref .
+                FILTER ( ?dref != 0 )
+                ?rm era:hasOptionalTrackToTrainPackets ?w .
+                ?w era:q_dir qdir:both ;
+                   era:packetId ?value .
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-MSG-14  Size of packet 44 for a national system
+#
+#  In radio messages, a packet 44 with nid_xuser = 102 is at most 222 bytes
+#  long: a 40-bit header (NID_PACKET, Q_DIR, L_PACKET, NID_XUSER, NID_NTC) plus
+#  the decoded bytes of era:otherData (base64Binary).
+#
+################################################################################
+
+rules:SS040-MSG-14
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-MSG-14 Packet 44 for a national system at most 222 bytes (radio)"@en ;
+    era:additionalInfo "The size is 5 bytes of header (NID_PACKET 8, Q_DIR 2, L_PACKET 13, NID_XUSER 9 and NID_NTC 8 bits) plus the number of bytes decoded from era:otherData (base64Binary)."@en ;
+    era:additionalInfo "Die Größe ist 5 Byte Kopf (NID_PACKET 8, Q_DIR 2, L_PACKET 13, NID_XUSER 9 und NID_NTC 8 Bit) plus die Zahl der aus era:otherData (base64Binary) dekodierten Bytes."@de ;
+    era:additionalInfo "La taille est de 5 octets d'en-tête (NID_PACKET 8, Q_DIR 2, L_PACKET 13, NID_XUSER 9 et NID_NTC 8 bits) plus le nombre d'octets décodés de era:otherData (base64Binary)."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-MSG-14: packet 44 for a national system (NID_XUSER 102) in this radio message is {?value} bytes long. It shall be at most 222 bytes, so that every on-board can store it. Shorten the national data. References: SUBSET-040 v4.0.0 §4.3.2.1 x); SUBSET-026-7 v4.0.0 §7.4.2.11."@en ;
+        sh:message "SS040-MSG-14: Paket 44 für ein nationales System (NID_XUSER 102) in dieser Funknachricht ist {?value} Byte lang. Es darf höchstens 222 Byte lang sein, damit jedes Fahrzeuggerät es speichern kann. Die nationalen Daten kürzen. Referenzen: SUBSET-040 v4.0.0 §4.3.2.1 x); SUBSET-026-7 v4.0.0 §7.4.2.11."@de ;
+        sh:message "SS040-MSG-14 : le paquet 44 destiné à un système national (NID_XUSER 102) de ce message radio fait {?value} octets. Il doit faire au plus 222 octets, afin que tout bord puisse le mémoriser. Raccourcissez les données nationales. Références : SUBSET-040 v4.0.0 §4.3.2.1 x) ; SUBSET-026-7 v4.0.0 §7.4.2.11."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets/era:trackToTrainPacket/era:trackToTrainPacket_44 ?p44 .
+                ?p44 era:nid_xuser ?x ;
+                     era:otherData ?data .
+                FILTER ( ?x = 102 )
+                BIND ( STR(?data) AS ?b64 )
+                BIND ( IF(STRENDS(?b64, "=="), 2, IF(STRENDS(?b64, "="), 1, 0)) AS ?pad )
+                BIND ( xsd:integer(5 + STRLEN(?b64) * 3 / 4 - ?pad) AS ?value )
+                FILTER ( ?value > 222 )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-ID-01  Balise group identity is unique and valid
+#
+#  era:nid_bg <= 16382 (16383 means "unknown"). The uniqueness of
+#  (era:nid_c, era:nid_bg) is already checked by DP-009 of
+#  infra-dataprep-shapes_v1.4.0.ttl and is not repeated here.
+#
+################################################################################
+
+rules:SS040-ID-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-ID-01 NID_BG at most 16382"@en ;
+    sh:property rules:SS040-ID-01-Value-Property ;
+    .
+
+rules:SS040-ID-01-Value-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-ID-01 NID_BG at most 16382 (property)"@en ;
+    sh:path era:nid_bg ;
+    sh:maxInclusive 16382 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-ID-01: this balise group has era:nid_bg = 16383, which SUBSET-026 reserves as \"unknown\". A balise group identity shall be in the range 0 to 16382. Give the group a real identity. References: SUBSET-040 v4.0.0 §4.2.4.2; SUBSET-026-7 v4.0.0 §7.5.1.85."@en ;
+    sh:message "SS040-ID-01: diese Balisengruppe hat era:nid_bg = 16383, das SUBSET-026 als \"unbekannt\" reserviert. Eine Balisengruppenkennung muss im Bereich 0 bis 16382 liegen. Der Gruppe eine echte Kennung geben. Referenzen: SUBSET-040 v4.0.0 §4.2.4.2; SUBSET-026-7 v4.0.0 §7.5.1.85."@de ;
+    sh:message "SS040-ID-01 : ce groupe de balises a era:nid_bg = 16383, que le SUBSET-026 réserve pour « inconnu ». Une identité de groupe de balises doit être comprise entre 0 et 16382. Donnez au groupe une vraie identité. Références : SUBSET-040 v4.0.0 §4.2.4.2 ; SUBSET-026-7 v4.0.0 §7.5.1.85."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-ID-02  NID_TSR in the range of its medium (balise groups)
+#
+#  era:nid_tsr in packets 65 and 66 is 0 to 126 or 255 in balise groups,
+#  and 127 to 255 in radio messages.
+#
+################################################################################
+
+rules:SS040-ID-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-ID-02 NID_TSR in the range of its medium"@en ;
+    sh:property rules:SS040-ID-02-Value-Property ;
+    .
+
+rules:SS040-ID-02-Value-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-ID-02 NID_TSR in the range of its medium (property)"@en ;
+    sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+              era:trackToTrainPacket [ sh:alternativePath (era:trackToTrainPacket_65 era:trackToTrainPacket_66) ] era:nid_tsr ) ;
+    sh:or ( [ sh:maxInclusive 126 ] [ sh:minInclusive 255 ] ) ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-ID-02: this balise group carries a TSR identity (era:nid_tsr, packet 65 or 66) outside the balise range. TSR identities 0 to 126 are reserved for balises, 127 to 254 for the RBC, and 255 for a TSR that cannot be revoked. Use an identity from the balise range. Reference: SUBSET-026-7 v4.0.0 §7.5.1.99."@en ;
+    sh:message "SS040-ID-02: diese Balisengruppe enthält eine TSR-Kennung (era:nid_tsr, Paket 65 oder 66) außerhalb des Balisenbereichs. Die TSR-Kennungen 0 bis 126 sind für Balisen reserviert, 127 bis 254 für das RBC und 255 für eine nicht aufhebbare TSR. Eine Kennung aus dem Balisenbereich verwenden. Referenz: SUBSET-026-7 v4.0.0 §7.5.1.99."@de ;
+    sh:message "SS040-ID-02 : ce groupe de balises porte une identité de LTV (era:nid_tsr, paquet 65 ou 66) hors de la plage des balises. Les identités de LTV 0 à 126 sont réservées aux balises, 127 à 254 au RBC, et 255 à une LTV non révocable. Utilisez une identité de la plage des balises. Référence : SUBSET-026-7 v4.0.0 §7.5.1.99."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-ID-02  NID_TSR in the range of its medium (radio messages)
+#
+#  era:nid_tsr in packets 65 and 66 is 0 to 126 or 255 in balise groups,
+#  and 127 to 255 in radio messages.
+#
+################################################################################
+
+rules:SS040-ID-02-Radio
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-ID-02 NID_TSR in the range of its medium"@en ;
+    sh:property rules:SS040-ID-02-Radio-Property ;
+    .
+
+rules:SS040-ID-02-Radio-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-ID-02 NID_TSR in the range of its medium (property)"@en ;
+    sh:path ( era:trackToTrainRM [ sh:alternativePath ( era:trackToTrainRM_3 era:trackToTrainRM_4 era:trackToTrainRM_9
+                                         era:trackToTrainRM_24 era:trackToTrainRM_28 era:trackToTrainRM_33 ) ]
+              era:hasOptionalTrackToTrainPackets
+              era:trackToTrainPacket [ sh:alternativePath (era:trackToTrainPacket_65 era:trackToTrainPacket_66) ] era:nid_tsr ) ;
+    sh:minInclusive 127 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-ID-02: this radio message carries a TSR identity (era:nid_tsr, packet 65 or 66) below 127. TSR identities 0 to 126 are reserved for balises, 127 to 254 for the RBC, and 255 for a TSR that cannot be revoked. Use an identity from 127 to 255. Reference: SUBSET-026-7 v4.0.0 §7.5.1.99."@en ;
+    sh:message "SS040-ID-02: diese Funknachricht enthält eine TSR-Kennung (era:nid_tsr, Paket 65 oder 66) unter 127. Die TSR-Kennungen 0 bis 126 sind für Balisen reserviert, 127 bis 254 für das RBC und 255 für eine nicht aufhebbare TSR. Eine Kennung von 127 bis 255 verwenden. Referenz: SUBSET-026-7 v4.0.0 §7.5.1.99."@de ;
+    sh:message "SS040-ID-02 : ce message radio porte une identité de LTV (era:nid_tsr, paquet 65 ou 66) inférieure à 127. Les identités de LTV 0 à 126 sont réservées aux balises, 127 à 254 au RBC, et 255 à une LTV non révocable. Utilisez une identité de 127 à 255. Référence : SUBSET-026-7 v4.0.0 §7.5.1.99."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-ID-03  NID_LX in the range of its medium (balise groups)
+#
+#  era:nid_lx in packet 88 is 0 to 126 in balise groups and 127 to 255 in
+#  radio messages.
+#
+################################################################################
+
+rules:SS040-ID-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-ID-03 NID_LX in the range of its medium"@en ;
+    sh:property rules:SS040-ID-03-Value-Property ;
+    .
+
+rules:SS040-ID-03-Value-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-ID-03 NID_LX in the range of its medium (property)"@en ;
+    sh:path ( era:balises [ sh:zeroOrMorePath rdf:rest ] rdf:first era:etcsPackets
+              era:trackToTrainPacket era:trackToTrainPacket_88 era:nid_lx ) ;
+    sh:maxInclusive 126 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-ID-03: this balise group carries a level crossing identity (era:nid_lx, packet 88) above 126. Level crossing identities 0 to 126 are reserved for balises and 127 to 255 for the RBC. Use an identity from 0 to 126. Reference: SUBSET-026-7 v4.0.0 §7.5.1.90.2."@en ;
+    sh:message "SS040-ID-03: diese Balisengruppe enthält eine Bahnübergangskennung (era:nid_lx, Paket 88) über 126. Die Bahnübergangskennungen 0 bis 126 sind für Balisen reserviert, 127 bis 255 für das RBC. Eine Kennung von 0 bis 126 verwenden. Referenz: SUBSET-026-7 v4.0.0 §7.5.1.90.2."@de ;
+    sh:message "SS040-ID-03 : ce groupe de balises porte une identité de passage à niveau (era:nid_lx, paquet 88) supérieure à 126. Les identités de passage à niveau 0 à 126 sont réservées aux balises, 127 à 255 au RBC. Utilisez une identité de 0 à 126. Référence : SUBSET-026-7 v4.0.0 §7.5.1.90.2."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-ID-03  NID_LX in the range of its medium (radio messages)
+#
+#  era:nid_lx in packet 88 is 0 to 126 in balise groups and 127 to 255 in
+#  radio messages.
+#
+################################################################################
+
+rules:SS040-ID-03-Radio
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-ID-03 NID_LX in the range of its medium"@en ;
+    sh:property rules:SS040-ID-03-Radio-Property ;
+    .
+
+rules:SS040-ID-03-Radio-Property
+    a sh:PropertyShape ;
+    rdfs:label "SS040-ID-03 NID_LX in the range of its medium (property)"@en ;
+    sh:path ( era:trackToTrainRM [ sh:alternativePath ( era:trackToTrainRM_3 era:trackToTrainRM_4 era:trackToTrainRM_9
+                                         era:trackToTrainRM_24 era:trackToTrainRM_28 era:trackToTrainRM_33 ) ]
+              era:hasOptionalTrackToTrainPackets
+              era:trackToTrainPacket era:trackToTrainPacket_88 era:nid_lx ) ;
+    sh:minInclusive 127 ;
+    sh:severity sh:Violation ;
+    sh:message "SS040-ID-03: this radio message carries a level crossing identity (era:nid_lx, packet 88) below 127. Level crossing identities 0 to 126 are reserved for balises and 127 to 255 for the RBC. Use an identity from 127 to 255. Reference: SUBSET-026-7 v4.0.0 §7.5.1.90.2."@en ;
+    sh:message "SS040-ID-03: diese Funknachricht enthält eine Bahnübergangskennung (era:nid_lx, Paket 88) unter 127. Die Bahnübergangskennungen 0 bis 126 sind für Balisen reserviert, 127 bis 255 für das RBC. Eine Kennung von 127 bis 255 verwenden. Referenz: SUBSET-026-7 v4.0.0 §7.5.1.90.2."@de ;
+    sh:message "SS040-ID-03 : ce message radio porte une identité de passage à niveau (era:nid_lx, paquet 88) inférieure à 127. Les identités de passage à niveau 0 à 126 sont réservées aux balises, 127 à 255 au RBC. Utilisez une identité de 127 à 255. Référence : SUBSET-026-7 v4.0.0 §7.5.1.90.2."@fr ;
+    .
+
+################################################################################
+#
+#  SS040-DIM-01  Iterations per packet
+#
+#  Every packet instance respects the maximum list length of SUBSET-040
+#  §4.3.2.1 (N_ITER maximum + 1 where the first set is outside the loop):
+#
+#    a) P15 hasSectionTimer 6       b) P49, P63 hasCountryBalise 15
+#    c) P80 modeProfiles 3          d) P27 hasTransmittedStaticSpeed 32
+#    f) P21 hasTransmittedGradient 32  g) P58 hasPositionReportLocation 15
+#    i) P5 links 30                 k) P67 dlTrackConditions 5
+#    l) P68 trackCondSelection 20   m) P70 routeSuitabilities 3
+#    o) P51 axleLoadSelections 14   p) P51 axleLoadRestrictions 13 (top level
+#    s) P52 pbdSelection 6             and in each selection)
+#    t) P69 trackCondPlatformSelection 5
+#
+#  Packets are searched in balise groups, in the optional packets of engineered
+#  radio messages, and as fixed packets of radio messages 2, 3, 4, 9 and 33.
+#  Row a) counts the end section as the last item of hasSectionTimer.
+#
+################################################################################
+
+rules:SS040-DIM-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-DIM-01 Iterations per packet"@en ;
+    era:additionalInfo "Packets are searched in balise groups, in the optional packets of engineered radio messages, and as fixed packets of radio messages 2, 3, 4, 9 and 33. Each list is counted on its own; copies of a packet in duplicated balises give one finding."@en ;
+    era:additionalInfo "Pakete werden in Balisengruppen, in den optionalen Paketen projektierter Funknachrichten und als feste Pakete der Funknachrichten 2, 3, 4, 9 und 33 gesucht. Jede Liste wird für sich gezählt; Kopien eines Pakets in duplizierten Balisen ergeben einen Befund."@de ;
+    era:additionalInfo "Les paquets sont recherchés dans les groupes de balises, dans les paquets optionnels des messages radio paramétrés et comme paquets fixes des messages radio 2, 3, 4, 9 et 33. Chaque liste est comptée séparément ; les copies d'un paquet dans des balises dupliquées donnent un seul résultat."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-01: packet {?packet} in this message has {?count} items in {?list}, more than the {?max} allowed (SUBSET-040 §4.3.2.1 {?row}). The limit makes sure every on-board can store the packet; it takes precedence over the N_ITER maximum of 31. Split the information over several packets or messages. References: SUBSET-040 v4.0.0 §4.3.1.1, §4.3.2.1, §4.3.2.1.1; SUBSET-026-7 v4.0.0 §7.4.2."@en ;
+        sh:message "SS040-DIM-01: Paket {?packet} in dieser Nachricht hat {?count} Einträge in {?list}, mehr als die zulässigen {?max} (SUBSET-040 §4.3.2.1 {?row}). Die Grenze stellt sicher, dass jedes Fahrzeuggerät das Paket speichern kann; sie hat Vorrang vor dem N_ITER-Maximum von 31. Die Information auf mehrere Pakete oder Nachrichten verteilen. Referenzen: SUBSET-040 v4.0.0 §4.3.1.1, §4.3.2.1, §4.3.2.1.1; SUBSET-026-7 v4.0.0 §7.4.2."@de ;
+        sh:message "SS040-DIM-01 : le paquet {?packet} de ce message a {?count} éléments dans {?list}, plus que les {?max} admis (SUBSET-040 §4.3.2.1 {?row}). La limite garantit que tout bord peut mémoriser le paquet ; elle prime sur le maximum N_ITER de 31. Répartissez l'information sur plusieurs paquets ou messages. Références : SUBSET-040 v4.0.0 §4.3.1.1, §4.3.2.1, §4.3.2.1.1 ; SUBSET-026-7 v4.0.0 §7.4.2."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?packet ?list ?max ?row ?count
+            WHERE {
+              {
+                SELECT $this ?owner ?packet ?list ?max ?row (COUNT(DISTINCT ?item) AS ?count)
+                WHERE {
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_15|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_15) ?owner .
+                    ?owner era:hasSectionTimer ?item .
+                    BIND ( 15 AS ?packet ) BIND ( "era:hasSectionTimer" AS ?list ) BIND ( 6 AS ?max ) BIND ( "a)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_49|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_49) ?owner .
+                    ?owner era:hasCountryBalise ?item .
+                    BIND ( 49 AS ?packet ) BIND ( "era:hasCountryBalise" AS ?list ) BIND ( 15 AS ?max ) BIND ( "b)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_63|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_63) ?owner .
+                    ?owner era:hasCountryBalise ?item .
+                    BIND ( 63 AS ?packet ) BIND ( "era:hasCountryBalise" AS ?list ) BIND ( 15 AS ?max ) BIND ( "b)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_80|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_80) ?owner .
+                    ?owner era:modeProfiles ?item .
+                    BIND ( 80 AS ?packet ) BIND ( "era:modeProfiles" AS ?list ) BIND ( 3 AS ?max ) BIND ( "c)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_27|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_27) ?owner .
+                    ?owner era:hasTransmittedStaticSpeed ?item .
+                    BIND ( 27 AS ?packet ) BIND ( "era:hasTransmittedStaticSpeed" AS ?list ) BIND ( 32 AS ?max ) BIND ( "d)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_21|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_21) ?owner .
+                    ?owner era:hasTransmittedGradient ?item .
+                    BIND ( 21 AS ?packet ) BIND ( "era:hasTransmittedGradient" AS ?list ) BIND ( 32 AS ?max ) BIND ( "f)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_58|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_58) ?owner .
+                    ?owner era:hasPositionReportLocation ?item .
+                    BIND ( 58 AS ?packet ) BIND ( "era:hasPositionReportLocation" AS ?list ) BIND ( 15 AS ?max ) BIND ( "g)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_5|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_5) ?owner .
+                    ?owner era:links ?item .
+                    BIND ( 5 AS ?packet ) BIND ( "era:links" AS ?list ) BIND ( 30 AS ?max ) BIND ( "i)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_67|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_67) ?owner .
+                    ?owner era:dlTrackConditions ?item .
+                    BIND ( 67 AS ?packet ) BIND ( "era:dlTrackConditions" AS ?list ) BIND ( 5 AS ?max ) BIND ( "k)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_68|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_68) ?owner .
+                    ?owner era:trackCondSelection ?item .
+                    BIND ( 68 AS ?packet ) BIND ( "era:trackCondSelection" AS ?list ) BIND ( 20 AS ?max ) BIND ( "l)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_70|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_70) ?owner .
+                    ?owner era:routeSuitabilities ?item .
+                    BIND ( 70 AS ?packet ) BIND ( "era:routeSuitabilities" AS ?list ) BIND ( 3 AS ?max ) BIND ( "m)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_51|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_51) ?owner .
+                    ?owner era:axleLoadSelections ?item .
+                    BIND ( 51 AS ?packet ) BIND ( "era:axleLoadSelections" AS ?list ) BIND ( 14 AS ?max ) BIND ( "o)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_51|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_51) ?owner .
+                    ?owner era:axleLoadRestrictions ?item .
+                    BIND ( 51 AS ?packet ) BIND ( "era:axleLoadRestrictions" AS ?list ) BIND ( 13 AS ?max ) BIND ( "p)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_52|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_52) ?owner .
+                    ?owner era:pbdSelection ?item .
+                    BIND ( 52 AS ?packet ) BIND ( "era:pbdSelection" AS ?list ) BIND ( 6 AS ?max ) BIND ( "s)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_69|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_69) ?owner .
+                    ?owner era:trackCondPlatformSelection ?item .
+                    BIND ( 69 AS ?packet ) BIND ( "era:trackCondPlatformSelection" AS ?list ) BIND ( 5 AS ?max ) BIND ( "t)" AS ?row )
+                }
+                UNION
+                {
+                    $this ((era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_51|era:trackToTrainRM/(era:trackToTrainRM_2|era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_33)/era:trackToTrainPacket_51)/era:axleLoadSelections ?owner .
+                    ?owner era:axleLoadRestrictions ?item .
+                    BIND ( 51 AS ?packet ) BIND ( "era:axleLoadSelections/era:axleLoadRestrictions" AS ?list ) BIND ( 13 AS ?max ) BIND ( "p)" AS ?row )
+                }
+                }
+                GROUP BY $this ?owner ?packet ?list ?max ?row
+                HAVING ( COUNT(DISTINCT ?item) > ?max )
+              }
+              BIND ( CONCAT("packet ", STR(?packet), " ", ?list) AS ?value )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-DIM-02  Packets per message
+#
+#  One message carries at most 10 packets 65, 10 packets 88 and 10 packets 6
+#  with q_vbco = true. Packets are counted by their identity (NID_TSR, NID_LX,
+#  NID_VBCMK + NID_C), so that copies in duplicated balises count once.
+#
+################################################################################
+
+rules:SS040-DIM-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-DIM-02 At most 10 TSRs, 10 level crossings, 10 VBC sets per message"@en ;
+    era:additionalInfo "Packets are counted by identity, so that copies in duplicated balises count once: packet 65 by NID_TSR, packet 88 by NID_LX, packet 6 by NID_VBCMK and NID_C. Packets 6 with q_vbco = false (removal) are not counted."@en ;
+    era:additionalInfo "Pakete werden nach Kennung gezählt, damit Kopien in duplizierten Balisen einmal zählen: Paket 65 nach NID_TSR, Paket 88 nach NID_LX, Paket 6 nach NID_VBCMK und NID_C. Pakete 6 mit q_vbco = false (Aufhebung) werden nicht gezählt."@de ;
+    era:additionalInfo "Les paquets sont comptés par identité, afin que les copies dans des balises dupliquées comptent une fois : paquet 65 par NID_TSR, paquet 88 par NID_LX, paquet 6 par NID_VBCMK et NID_C. Les paquets 6 avec q_vbco = false (levée) ne sont pas comptés."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-02: this message carries {?count} temporary speed restrictions (packet 65, counted by NID_TSR); at most 10 are allowed (SUBSET-040 §4.3.2.1 e)). The limit makes sure every on-board can store them. Spread them over several messages. Reference: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@en ;
+        sh:message "SS040-DIM-02: diese Nachricht enthält {?count} vorübergehende Geschwindigkeitsbeschränkungen (Paket 65, gezählt nach NID_TSR); höchstens 10 sind zulässig (SUBSET-040 §4.3.2.1 e)). Die Grenze stellt sicher, dass jedes Fahrzeuggerät sie speichern kann. Sie auf mehrere Nachrichten verteilen. Referenz: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@de ;
+        sh:message "SS040-DIM-02 : ce message porte {?count} limitations temporaires de vitesse (paquet 65, comptées par NID_TSR) ; au plus 10 sont admises (SUBSET-040 §4.3.2.1 e)). La limite garantit que tout bord peut les mémoriser. Répartissez-les sur plusieurs messages. Référence : SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@fr ;
+        sh:select """
+
+            SELECT $this (COUNT(DISTINCT ?key) AS ?count)
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_65 ?p .
+                ?p era:nid_tsr ?key .
+            }
+            GROUP BY $this
+            HAVING ( COUNT(DISTINCT ?key) > 10 )
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-02: this message carries {?count} level crossings (packet 88, counted by NID_LX); at most 10 are allowed (SUBSET-040 §4.3.2.1 v)). The limit makes sure every on-board can store them. Spread them over several messages. Reference: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@en ;
+        sh:message "SS040-DIM-02: diese Nachricht enthält {?count} Bahnübergänge (Paket 88, gezählt nach NID_LX); höchstens 10 sind zulässig (SUBSET-040 §4.3.2.1 v)). Die Grenze stellt sicher, dass jedes Fahrzeuggerät sie speichern kann. Sie auf mehrere Nachrichten verteilen. Referenz: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@de ;
+        sh:message "SS040-DIM-02 : ce message porte {?count} passages à niveau (paquet 88, comptés par NID_LX) ; au plus 10 sont admises (SUBSET-040 §4.3.2.1 v)). La limite garantit que tout bord peut les mémoriser. Répartissez-les sur plusieurs messages. Référence : SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@fr ;
+        sh:select """
+
+            SELECT $this (COUNT(DISTINCT ?key) AS ?count)
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_88 ?p .
+                ?p era:nid_lx ?key .
+            }
+            GROUP BY $this
+            HAVING ( COUNT(DISTINCT ?key) > 10 )
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-02: this message carries {?count} Virtual Balise Covers set by trackside (packet 6 with q_vbco = true, counted by NID_VBCMK and NID_C); at most 10 are allowed (SUBSET-040 §4.3.2.1 w)). The limit makes sure every on-board can store them. Spread them over several messages. Reference: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@en ;
+        sh:message "SS040-DIM-02: diese Nachricht enthält {?count} vom Streckengerät gesetzte Virtual Balise Covers (Paket 6 mit q_vbco = true, gezählt nach NID_VBCMK und NID_C); höchstens 10 sind zulässig (SUBSET-040 §4.3.2.1 w)). Die Grenze stellt sicher, dass jedes Fahrzeuggerät sie speichern kann. Sie auf mehrere Nachrichten verteilen. Referenz: SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@de ;
+        sh:message "SS040-DIM-02 : ce message porte {?count} couvertures de balise virtuelle activées par la voie (paquet 6 avec q_vbco = true, comptées par NID_VBCMK et NID_C) ; au plus 10 sont admises (SUBSET-040 §4.3.2.1 w)). La limite garantit que tout bord peut les mémoriser. Répartissez-les sur plusieurs messages. Référence : SUBSET-040 v4.0.0 §4.3.2.1 e), v), w)."@fr ;
+        sh:select """
+
+            SELECT $this (COUNT(DISTINCT ?key) AS ?count)
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_6 ?p .
+                ?p era:q_vbco ?set ; era:nid_vbcmk ?m ; era:nid_c ?c .
+                FILTER ( ?set = true )
+                BIND ( CONCAT(STR(?m), "/", STR(?c)) AS ?key )
+            }
+            GROUP BY $this
+            HAVING ( COUNT(DISTINCT ?key) > 10 )
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-DIM-03  Text messages per message
+#
+#  One message carries at most one plain text (packet 73) and at most one fixed
+#  text (packet 74). Identical copies (same x_text, same q_text) count once.
+#
+################################################################################
+
+rules:SS040-DIM-03
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup , era:ETCSTrackToTrainRM ;
+    rdfs:label "SS040-DIM-03 One plain and one fixed text per message"@en ;
+    era:additionalInfo "Identical copies, as in duplicated balises, count once: plain texts by era:x_text, fixed texts by era:q_text."@en ;
+    era:additionalInfo "Gleiche Kopien, wie in duplizierten Balisen, zählen einmal: Klartexte nach era:x_text, feste Texte nach era:q_text."@de ;
+    era:additionalInfo "Les copies identiques, comme dans des balises dupliquées, comptent une fois : les textes libres par era:x_text, les textes fixes par era:q_text."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-03: this message carries two different plain text messages (packet 73: \"{?value}\" and \"{?other}\"). One message shall carry at most one plain text and one fixed text. Send the second text in another message. Reference: SUBSET-040 v4.0.0 §4.3.2.1 h)."@en ;
+        sh:message "SS040-DIM-03: diese Nachricht enthält zwei verschiedene Klartextnachrichten (Paket 73: \"{?value}\" und \"{?other}\"). Eine Nachricht darf höchstens einen Klartext und einen festen Text enthalten. Den zweiten Text in einer anderen Nachricht senden. Referenz: SUBSET-040 v4.0.0 §4.3.2.1 h)."@de ;
+        sh:message "SS040-DIM-03 : ce message porte deux messages en texte libre différents (paquet 73 : « {?value} » et « {?other} »). Un message doit porter au plus un texte libre et un texte fixe. Envoyez le second texte dans un autre message. Référence : SUBSET-040 v4.0.0 §4.3.2.1 h)."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?other
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_73/era:x_text ?value .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_73/era:x_text ?other .
+                FILTER ( STR(?value) < STR(?other) )
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-03: this message carries two different fixed text messages (packet 74, Q_TEXT {?value} and {?other}). One message shall carry at most one plain text and one fixed text. Send the second text in another message. Reference: SUBSET-040 v4.0.0 §4.3.2.1 h)."@en ;
+        sh:message "SS040-DIM-03: diese Nachricht enthält zwei verschiedene feste Textnachrichten (Paket 74, Q_TEXT {?value} und {?other}). Eine Nachricht darf höchstens einen Klartext und einen festen Text enthalten. Den zweiten Text in einer anderen Nachricht senden. Referenz: SUBSET-040 v4.0.0 §4.3.2.1 h)."@de ;
+        sh:message "SS040-DIM-03 : ce message porte deux messages texte fixes différents (paquet 74, Q_TEXT {?value} et {?other}). Un message doit porter au plus un texte libre et un texte fixe. Envoyez le second texte dans un autre message. Référence : SUBSET-040 v4.0.0 §4.3.2.1 h)."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?other
+            WHERE {
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_74/era:q_text ?value .
+                $this (era:balises/rdf:rest*/rdf:first/era:etcsPackets|era:trackToTrainRM/(era:trackToTrainRM_3|era:trackToTrainRM_4|era:trackToTrainRM_9|era:trackToTrainRM_24|era:trackToTrainRM_28|era:trackToTrainRM_33)/era:hasOptionalTrackToTrainPackets)/era:trackToTrainPacket/era:trackToTrainPacket_74/era:q_text ?other .
+                FILTER ( ?value < ?other )
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-DIM-04  Tighter limits for older System Versions (balise groups)
+#
+#  With X(BG) = 2, packet 52 has at most 3 items in era:pbdSelection; with
+#  X(BG) < 3, every era:axleLoadRestrictions list of packet 51 (top level and in
+#  each selection) has at most 3 items. The System Version of an RBC is not in
+#  the model, so radio messages get only the limits of SS040-DIM-01.
+#
+################################################################################
+
+rules:SS040-DIM-04
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-DIM-04 Tighter P51 and P52 limits for X < 3"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-04: packet 52 (permitted braking distance) in this System Version 2 balise group has {?count} items in era:pbdSelection; at most 3 (2 iterations) are allowed in System Version 2. Reduce the number of permitted braking distance restrictions. Reference: SUBSET-040 v4.0.0 §6.3.1.3."@en ;
+        sh:message "SS040-DIM-04: Paket 52 (zulässiger Bremsweg) in dieser Balisengruppe der Systemversion 2 hat {?count} Einträge in era:pbdSelection; in Systemversion 2 sind höchstens 3 (2 Iterationen) zulässig. Die Anzahl der Bremswegbeschränkungen verringern. Referenz: SUBSET-040 v4.0.0 §6.3.1.3."@de ;
+        sh:message "SS040-DIM-04 : le paquet 52 (distance de freinage admise) de ce groupe de balises en version de système 2 a {?count} éléments dans era:pbdSelection ; au plus 3 (2 itérations) sont admis en version de système 2. Réduisez le nombre de restrictions de distance de freinage. Référence : SUBSET-040 v4.0.0 §6.3.1.3."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?count
+            WHERE {
+              {
+                SELECT $this ?p52 (COUNT(DISTINCT ?item) AS ?count)
+                WHERE {
+                    $this era:etcsMVersion ?mv .
+                    FILTER ( ?mv IN ( mver:20, mver:21, mver:22, mver:23 ) )
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_52 ?p52 .
+                    ?p52 era:pbdSelection ?item .
+                }
+                GROUP BY $this ?p52
+                HAVING ( COUNT(DISTINCT ?item) > 3 )
+              }
+            }
+        """ ;
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-DIM-04: packet 51 (axle load speed profile) in this balise group of System Version {?version} has {?count} items in one axle load restriction list; at most 3 are allowed below System Version 3. Reduce the number of axle load categories per segment. Reference: SUBSET-040 v4.0.0 §6.3.1.2."@en ;
+        sh:message "SS040-DIM-04: Paket 51 (Achslast-Geschwindigkeitsprofil) in dieser Balisengruppe der Systemversion {?version} hat {?count} Einträge in einer Achslastbeschränkungsliste; unter Systemversion 3 sind höchstens 3 zulässig. Die Anzahl der Achslastkategorien je Abschnitt verringern. Referenz: SUBSET-040 v4.0.0 §6.3.1.2."@de ;
+        sh:message "SS040-DIM-04 : le paquet 51 (profil de vitesse par charge à l'essieu) de ce groupe de balises en version de système {?version} a {?count} éléments dans une liste de restrictions de charge à l'essieu ; au plus 3 sont admis en dessous de la version de système 3. Réduisez le nombre de catégories de charge à l'essieu par segment. Référence : SUBSET-040 v4.0.0 §6.3.1.2."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?version ?count
+            WHERE {
+              {
+                SELECT $this ?owner ?version (COUNT(DISTINCT ?item) AS ?count)
+                WHERE {
+                    $this era:etcsMVersion ?mv .
+                    FILTER ( ?mv IN ( mver:10, mver:11, mver:20, mver:21, mver:22, mver:23 ) )
+                    BIND ( STRAFTER(STR(?mv), "etcs-m-versions/") AS ?code )
+                    BIND ( CONCAT(SUBSTR(?code, 1, 1), ".", SUBSTR(?code, 2, 1)) AS ?version )
+                    $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_51/(era:axleLoadSelections?) ?owner .
+                    ?owner era:axleLoadRestrictions ?item .
+                }
+                GROUP BY $this ?owner ?version
+                HAVING ( COUNT(DISTINCT ?item) > 3 )
+              }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-OSV-02  National system named in level orders (X = 1)
+#
+#  In a group with X(BG) = 1, every level entry of packet 41 or 46 that is
+#  level NTC has era:nid_ntc: the top-level m_leveltr and each item of
+#  levelTransitionWithAck or levelTransitions.
+#
+################################################################################
+
+rules:SS040-OSV-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-OSV-02 NID_NTC in level orders to NTC (X = 1)"@en ;
+    era:additionalInfo "System Version 1 means era:etcsMVersion 1.0 or 1.1 (etcs-m-versions/10 and /11, EUG124-DEF-11). A group with version \"previous\" (etcs-m-versions/00) has no System Version of its own and is not reported."@en ;
+    era:additionalInfo "Systemversion 1 bedeutet era:etcsMVersion 1.0 oder 1.1 (etcs-m-versions/10 und /11, EUG124-DEF-11). Eine Gruppe mit der Version \"vorherige\" (etcs-m-versions/00) hat keine eigene Systemversion und wird nicht gemeldet."@de ;
+    era:additionalInfo "La version de système 1 correspond à era:etcsMVersion 1.0 ou 1.1 (etcs-m-versions/10 et /11, EUG124-DEF-11). Un groupe de version « précédente » (etcs-m-versions/00) n'a pas de version de système propre et n'est pas signalé."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-OSV-02: packet {?value} of this System Version 1 balise group lists level NTC without naming the national system (era:nid_ntc missing). In System Version 1 every level NTC entry of a level order shall name the national system. Add era:nid_ntc. References: SUBSET-040 v4.0.0 §6.2.1.3; SUBSET-035 §7.4.1.1.17."@en ;
+        sh:message "SS040-OSV-02: Paket {?value} dieser Balisengruppe der Systemversion 1 nennt Level NTC, ohne das nationale System zu benennen (era:nid_ntc fehlt). In Systemversion 1 muss jeder Eintrag Level NTC eines Levelauftrags das nationale System benennen. era:nid_ntc ergänzen. Referenzen: SUBSET-040 v4.0.0 §6.2.1.3; SUBSET-035 §7.4.1.1.17."@de ;
+        sh:message "SS040-OSV-02 : le paquet {?value} de ce groupe de balises en version de système 1 cite le niveau NTC sans désigner le système national (era:nid_ntc absent). En version de système 1, chaque entrée de niveau NTC d'un ordre de niveau doit désigner le système national. Ajoutez era:nid_ntc. Références : SUBSET-040 v4.0.0 §6.2.1.3 ; SUBSET-035 §7.4.1.1.17."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value
+            WHERE {
+                $this era:etcsMVersion ?mv .
+                FILTER ( ?mv IN ( mver:10, mver:11 ) )
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w .
+                ?w era:packetId ?value ;
+                   era:trackToTrainPacket/(era:trackToTrainPacket_41|era:trackToTrainPacket_46) ?p .
+                ?p (era:levelTransitionWithAck|era:levelTransitions)? ?entry .
+                ?entry era:m_leveltr lvl:60 .
+                FILTER NOT EXISTS { ?entry era:nid_ntc ?ntc }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-SAF-01  Two balises in groups with safety-relevant content
+#
+#  A group carrying packet 65 (TSR), 88 (level crossing), 6 (VBC order), a
+#  packet 41 with top-level m_leveltr = level 2, or a packet 46 whose
+#  highest-priority level is level 2, has at least two distinct balises.
+#
+################################################################################
+
+rules:SS040-SAF-01
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-SAF-01 Two balises in TSR, LX, VBC and level 2 groups"@en ;
+    era:additionalInfo "Balises are counted as distinct IRIs in era:balises. \"Level 2\" means the top-level era:m_leveltr of packet 41 or 46, the level of highest priority; packet 41 counts whether it orders or announces the transition."@en ;
+    era:additionalInfo "Balisen werden als verschiedene IRIs in era:balises gezählt. \"Level 2\" bedeutet das oberste era:m_leveltr von Paket 41 oder 46, den Level mit der höchsten Priorität; Paket 41 zählt, ob es den Wechsel anordnet oder ankündigt."@de ;
+    era:additionalInfo "Les balises sont comptées comme IRIs distinctes dans era:balises. « Niveau 2 » désigne le era:m_leveltr de premier niveau du paquet 41 ou 46, le niveau de plus haute priorité ; le paquet 41 compte, qu'il ordonne ou annonce la transition."@fr ;
+    sh:severity sh:Violation ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-SAF-01: this balise group carries packet {?value} ({?content}) but has fewer than two balises. A group that gives this information shall consist of at least two balises, so that the loss of one balise cannot go unnoticed. Add a second balise. References: SUBSET-040 v4.0.0 §4.1.1.11; SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (1), (2), (4), (5), §10.4.1.9 ENG RULE 2."@en ;
+        sh:message "SS040-SAF-01: diese Balisengruppe enthält Paket {?value} ({?inhalt}), hat aber weniger als zwei Balisen. Eine Gruppe, die diese Information gibt, muss aus mindestens zwei Balisen bestehen, damit der Verlust einer Balise nicht unbemerkt bleibt. Eine zweite Balise ergänzen. Referenzen: SUBSET-040 v4.0.0 §4.1.1.11; SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (1), (2), (4), (5), §10.4.1.9 ENG RULE 2."@de ;
+        sh:message "SS040-SAF-01 : ce groupe de balises porte le paquet {?value} ({?contenu}) mais compte moins de deux balises. Un groupe qui donne cette information doit comporter au moins deux balises, afin que la perte d'une balise ne passe pas inaperçue. Ajoutez une deuxième balise. Références : SUBSET-040 v4.0.0 §4.1.1.11 ; SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (1), (2), (4), (5), §10.4.1.9 ENG RULE 2."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this ?value ?content ?inhalt ?contenu
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets ?w .
+                ?w era:packetId ?value ;
+                   era:trackToTrainPacket ?ttp .
+                {
+                    ?ttp era:trackToTrainPacket_65|era:trackToTrainPacket_88|era:trackToTrainPacket_6 ?p .
+                    BIND ( "temporary speed restriction, level crossing or Virtual Balise Cover order" AS ?content )
+                    BIND ( "vorübergehende Geschwindigkeitsbeschränkung, Bahnübergang oder Auftrag zu einem Virtual Balise Cover" AS ?inhalt )
+                    BIND ( "limitation temporaire de vitesse, passage à niveau ou ordre de couverture de balise virtuelle" AS ?contenu )
+                }
+                UNION
+                {
+                    ?ttp (era:trackToTrainPacket_41|era:trackToTrainPacket_46)/era:m_leveltr lvl:30 .
+                    BIND ( "transition to level 2" AS ?content )
+                    BIND ( "Übergang nach Level 2" AS ?inhalt )
+                    BIND ( "transition vers le niveau 2" AS ?contenu )
+                }
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first ?b1 .
+                    $this era:balises/rdf:rest*/rdf:first ?b2 .
+                    FILTER ( ?b1 != ?b2 )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-SAF-02  Two balises in groups giving National Values
+#
+#  A group carrying packet 3 has at least two distinct balises. (The rule aims at
+#  border groups giving more restrictive National Values, which the data
+#  cannot tell apart.)
+#
+################################################################################
+
+rules:SS040-SAF-02
+    a sh:NodeShape ;
+    sh:targetClass era:BaliseGroup ;
+    rdfs:label "SS040-SAF-02 Two balises in National Values groups"@en ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-SAF-02: this balise group carries packet 3 (National Values) but has fewer than two balises. A group giving National Values, in particular more restrictive ones at a border, should consist of at least two balises, so that the loss of one balise cannot go unnoticed. Add a second balise. Reference: SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (3)."@en ;
+        sh:message "SS040-SAF-02: diese Balisengruppe enthält Paket 3 (Nationale Werte), hat aber weniger als zwei Balisen. Eine Gruppe, die Nationale Werte gibt, insbesondere restriktivere an einer Grenze, sollte aus mindestens zwei Balisen bestehen, damit der Verlust einer Balise nicht unbemerkt bleibt. Eine zweite Balise ergänzen. Referenz: SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (3)."@de ;
+        sh:message "SS040-SAF-02 : ce groupe de balises porte le paquet 3 (valeurs nationales) mais compte moins de deux balises. Un groupe donnant des valeurs nationales, en particulier plus restrictives à une frontière, devrait comporter au moins deux balises, afin que la perte d'une balise ne passe pas inaperçue. Ajoutez une deuxième balise. Référence : SUBSET-091 v4.0.0 §8.3.2.1 ETCS_TR07 (3)."@fr ;
+        sh:select """
+
+            SELECT DISTINCT $this
+            WHERE {
+                $this era:balises/rdf:rest*/rdf:first/era:etcsPackets/era:trackToTrainPacket/era:trackToTrainPacket_3 ?p3 .
+                FILTER NOT EXISTS {
+                    $this era:balises/rdf:rest*/rdf:first ?b1 .
+                    $this era:balises/rdf:rest*/rdf:first ?b2 .
+                    FILTER ( ?b1 != ?b2 )
+                }
+            }
+        """ ;
+    ] ;
+    .
+
+################################################################################
+#
+#  SS040-SAF-05  Share of unlinked groups
+#
+#  In the data set, at most 1 balise group in 1000 is unlinked
+#  (era:q_link = false) where the highest line speed in the data is 250 km/h or
+#  more, and at most 4 in 1000 otherwise. The result is reported on the data
+#  set node rules:SS040-Dataset. Groups are counted one by one.
+#
+################################################################################
+
+rules:SS040-SAF-05
+    a sh:NodeShape ;
+    sh:targetNode rules:SS040-Dataset ;
+    rdfs:label "SS040-SAF-05 Share of unlinked groups"@en ;
+    era:additionalInfo "The result is reported once for the whole data set, on the node rules:SS040-Dataset. Every era:BaliseGroup of the data set counts once. The highest line speed is the largest era:speed or era:absolutePositiveSpeed of any static speed limit in the data."@en ;
+    era:additionalInfo "Das Ergebnis wird einmal für den ganzen Datensatz gemeldet, am Knoten rules:SS040-Dataset. Jede era:BaliseGroup des Datensatzes zählt einmal. Die höchste Streckengeschwindigkeit ist das größte era:speed oder era:absolutePositiveSpeed einer beliebigen statischen Geschwindigkeitsbeschränkung im Datensatz."@de ;
+    era:additionalInfo "Le résultat est signalé une seule fois pour l'ensemble du jeu de données, sur le nœud rules:SS040-Dataset. Chaque era:BaliseGroup du jeu de données compte une fois. La vitesse de ligne la plus élevée est le plus grand era:speed ou era:absolutePositiveSpeed de toute limitation statique de vitesse des données."@fr ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes rules:SS040-Prefixes ;
+        sh:message "SS040-SAF-05: {?unlinked} of the {?total} balise groups in this data set are unlinked (era:q_link = false), {?permille} per thousand. The safety analysis of SUBSET-091 assumes at most {?limit} per thousand where the highest line speed is {?maxSpeed} km/h (1 per thousand from 250 km/h, 4 per thousand below). A higher share requires a specific safety analysis. References: SUBSET-040 v4.0.0 §4.1.1.13; SUBSET-091 v4.0.0 §10.2.1.16 and footnote 14, §10.1.1.2."@en ;
+        sh:message "SS040-SAF-05: {?unlinked} der {?total} Balisengruppen in diesem Datensatz sind nicht verlinkt (era:q_link = false), {?permille} Promille. Die Sicherheitsanalyse von SUBSET-091 nimmt höchstens {?limit} Promille an, wo die höchste Streckengeschwindigkeit {?maxSpeed} km/h beträgt (1 Promille ab 250 km/h, 4 Promille darunter). Ein höherer Anteil erfordert eine eigene Sicherheitsanalyse. Referenzen: SUBSET-040 v4.0.0 §4.1.1.13; SUBSET-091 v4.0.0 §10.2.1.16 und Fußnote 14, §10.1.1.2."@de ;
+        sh:message "SS040-SAF-05 : {?unlinked} des {?total} groupes de balises de ce jeu de données sont non chaînés (era:q_link = false), soit {?permille} pour mille. L'analyse de sécurité du SUBSET-091 suppose au plus {?limit} pour mille là où la vitesse de ligne la plus élevée est de {?maxSpeed} km/h (1 pour mille à partir de 250 km/h, 4 pour mille en dessous). Une part plus élevée exige une analyse de sécurité spécifique. Références : SUBSET-040 v4.0.0 §4.1.1.13 ; SUBSET-091 v4.0.0 §10.2.1.16 et note 14, §10.1.1.2."@fr ;
+        sh:select """
+
+            SELECT $this ?unlinked ?total ?permille ?limit ?maxSpeed
+            WHERE {
+                { SELECT (COUNT(DISTINCT ?g) AS ?total) WHERE { ?g a era:BaliseGroup } }
+                { SELECT (COUNT(DISTINCT ?u) AS ?unlinked) WHERE { ?u a era:BaliseGroup ; era:q_link ?q . FILTER ( ?q = false ) } }
+                { SELECT (MAX(?v) AS ?speedMax) WHERE { ?ssl era:speed|era:specificStaticSpeedLimits/era:absolutePositiveSpeed ?v } }
+                BIND ( COALESCE(?speedMax, 0) AS ?maxSpeed )
+                BIND ( IF(?maxSpeed >= 250, 1, 4) AS ?limit )
+                FILTER ( ?total > 0 && ?unlinked * 1000 > ?limit * ?total )
+                BIND ( ROUND(?unlinked * 10000 / ?total) / 10 AS ?permille )
+            }
+        """ ;
+    ] ;
+    .

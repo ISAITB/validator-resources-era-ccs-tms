@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Copyright (c) 2026 LAWCON Consulting GmbH
+#
+# Licensed under the EUPL, Version 1.2 or – as soon as they are approved
+# by the European Commission – subsequent versions of the EUPL (the "Licence");
+# You may not use this work except in compliance with the Licence.
+# You may obtain a copy of the Licence at:
+#
+# https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the Licence is distributed on an "AS IS" basis,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+################################################################################
+#
+#  ETCS L2 engineering rules derived from EUG 21E089 issue 2- (2025-04-16),
+#  "Engineering rules for harmonised marker boards", with EN 16494:2025.
+#
+#  Each shape IRI is the rule IRI http://data.europa.eu/949/rules/<RULE-ID>.
+#  Named property shapes carry the rule ID followed by a suffix.
+#
+################################################################################
+
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix era:    <http://data.europa.eu/949/> .
+@prefix rules:  <http://data.europa.eu/949/rules/> .
+
+rules:EUG089-Shapes
+    a owl:Ontology ;
+    rdfs:label "ETCS L2 engineering rules from EUG 21E089 (harmonised marker boards)"@en ;
+    rdfs:label "ETCS-L2-Projektierungsregeln aus EUG 21E089 (harmonisierte Merktafeln)"@de ;
+    rdfs:label "Règles d'ingénierie ETCS L2 issues de l'EUG 21E089 (repères harmonisés)"@fr ;
+    dct:source "EUG 21E089 issue 2- (2025-04-16), Engineering rules for harmonised marker boards" ;
+    owl:versionInfo "1.0" ;
+    dct:created "2026-11-20"^^xsd:date ;
+    .
+
+
+################################################################################
+#
+#  EUG089-ETC-01  Marker applies to one direction (derived)
+#
+#  The era:netPointReference of every era:ETCSMarker has
+#  era:appliesToDirection same (orientations/00) or opposite
+#  (orientations/01), never both (orientations/02).
+#
+################################################################################
+
+rules:EUG089-ETC-01
+    a sh:NodeShape ;
+    sh:targetClass era:ETCSMarker ;
+    rdfs:label "EUG089-ETC-01 Marker applies to one direction"@en ;
+    sh:property rules:EUG089-ETC-01-Direction ;
+    .
+
+rules:EUG089-ETC-01-Direction
+    a sh:PropertyShape ;
+    rdfs:label "EUG089-ETC-01 Marker applies to one direction (property)"@en ;
+    sh:path ( era:netPointReference era:appliesToDirection ) ;
+    sh:in ( <http://data.europa.eu/949/concepts/orientations/00> <http://data.europa.eu/949/concepts/orientations/01> ) ;
+    sh:severity sh:Warning ;
+    sh:message "EUG089-ETC-01: this ETCS marker is not given for one direction: the era:appliesToDirection of its era:netPointReference is not same (orientations/00) or opposite (orientations/01). A marker board faces one direction and shows the track it applies to, so it marks the EOA or LOA for trains running in that direction only. Set era:appliesToDirection to the direction the board faces; where boards stand for both directions, record one marker per direction. References: EUG 21E089 issue 2- §5.1.1, §5.2.1; EN 16494:2025."@en ;
+    sh:message "EUG089-ETC-01: diese ETCS-Merktafel ist nicht für eine Richtung angegeben: das era:appliesToDirection ihrer era:netPointReference ist weder same (orientations/00) noch opposite (orientations/01). Eine Merktafel ist einer Richtung zugewandt und zeigt das Gleis, für das sie gilt; sie kennzeichnet das EOA oder LOA daher nur für Züge in dieser Richtung. era:appliesToDirection auf die Richtung setzen, der die Tafel zugewandt ist; wo Tafeln für beide Richtungen stehen, je Richtung eine Merktafel erfassen. Referenzen: EUG 21E089 Ausgabe 2- §5.1.1, §5.2.1; EN 16494:2025."@de ;
+    sh:message "EUG089-ETC-01 : ce repère ETCS n'est pas donné pour un seul sens : le era:appliesToDirection de sa era:netPointReference n'est ni same (orientations/00) ni opposite (orientations/01). Un repère fait face à un seul sens et indique la voie à laquelle il s'applique ; il marque donc l'EOA ou la LOA uniquement pour les trains circulant dans ce sens. Réglez era:appliesToDirection sur le sens auquel le repère fait face ; là où des repères sont posés pour les deux sens, enregistrez un repère par sens. Références : EUG 21E089 édition 2- §5.1.1, §5.2.1 ; EN 16494:2025."@fr ;
+    .
